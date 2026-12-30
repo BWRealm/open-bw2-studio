@@ -8,12 +8,8 @@ if(APPLE)
 else()
   set(executable "$<TARGET_FILE:studio>")
 endif()
-set(runtime "")
-if(WIN32 AND TARGET SDL3::SDL3-shared)
-  set(runtime "$<TARGET_FILE:SDL3::SDL3-shared>")
-endif()
 add_custom_target(studio_package
   COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tools/package.py"
     "${executable}" "${PROJECT_BINARY_DIR}/packages" "${PROJECT_VERSION}"
-    "${imgui_SOURCE_DIR}/LICENSE.txt" "${SDL_NOTICE}" "${runtime}"
+    "${imgui_SOURCE_DIR}/LICENSE.txt" "${SDL_NOTICE}"
   DEPENDS studio VERBATIM)

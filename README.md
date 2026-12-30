@@ -38,6 +38,9 @@ is the standalone script editor. Download a desktop ZIP above to use all four ed
 ## Build the standalone editor
 
 Install CMake 3.24+, Python 3.9+, Git, a C++20 toolchain and SDL3 development files (3.2 or newer).
+On Windows use the static SDL3 target and the static MSVC runtime. The [CI setup](tools/ci_dependencies.py)
+builds SDL 3.4.16 with `SDL_STATIC=ON`, `SDL_SHARED=OFF` and `CMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded`.
+Point `CMAKE_PREFIX_PATH` at that installation.
 CMake fetches a checksum-pinned version of Dear ImGui. To build offline, provide a local copy of
 Dear ImGui 1.92.5 with `-DFETCHCONTENT_SOURCE_DIR_IMGUI=/path/to/imgui`.
 
@@ -50,7 +53,7 @@ cmake --build build/source --config Release --target run_studio
 
 Use `make test` and `make run` with Make. To create a portable archive run `make package`.
 [CI](https://github.com/BWRealm/open-bw2-studio/actions/workflows/studio.yml) builds and tests the source editor on three platforms.
-Extract the ZIP inside the artifact for your system. On Linux install SDL3, on Windows keep the included SDL DLL beside the executable.
+Extract the ZIP inside the artifact for your system. Linux requires SDL3. The Windows build includes SDL3 in the executable.
 The macOS build is ad hoc signed and has no Apple notarization.
 
 ## Full desktop tour

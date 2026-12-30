@@ -8,8 +8,4 @@ add_test(NAME studio-self-check COMMAND studio --self-test)
 
 add_executable(studio_editor_tests InteractionTests.cpp)
 target_link_libraries(studio_editor_tests PRIVATE studio_source_ui)
-if(WIN32 AND TARGET SDL3::SDL3-shared)
-  add_custom_command(TARGET studio_editor_tests POST_BUILD COMMAND "${CMAKE_COMMAND}" -E copy_if_different
-    "$<TARGET_FILE:SDL3::SDL3-shared>" "$<TARGET_FILE_DIR:studio_editor_tests>" VERBATIM)
-endif()
 add_test(NAME source-interactions COMMAND studio_editor_tests)

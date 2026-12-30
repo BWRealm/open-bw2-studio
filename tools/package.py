@@ -7,11 +7,13 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
+from windows_binary import check as check_windows
+
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def package(executable, output, version, imgui_license, sdl_license, runtime):
+def package(executable, output, version, imgui_license, sdl_license):
     system = {"Darwin": "macOS", "Windows": "Windows", "Linux": "Linux"}[platform.system()]
     arch = {"ARM64": "arm64", "aarch64": "arm64", "AMD64": "x64", "x86_64": "x64"}.get(platform.machine(), platform.machine())
     name = f"StudioSource-{version}-{system}-{arch}"
@@ -32,8 +34,6 @@ def package(executable, output, version, imgui_license, sdl_license, runtime):
             shutil.copytree(app, stage / app.name)
         else:
             shutil.copy2(app, stage)
-        if runtime:
-            shutil.copy2(runtime, stage)
         filename = name + ".zip"
         subprocess.run(["cmake", "-E", "tar", "cf", filename, "--format=zip", name], cwd=work, check=True)
         test = work / "extracted folder"
@@ -43,6 +43,10 @@ def package(executable, output, version, imgui_license, sdl_license, runtime):
         if system == "macOS":
             subprocess.run(["codesign", "--verify", "--deep", "--strict", binary], check=True)
             binary /= "Contents/MacOS/OpenBW2Studio"
+        if system == "Windows":
+            if any(p.suffix.lower() == ".dll" for p in test.rglob("*")):
+                raise ValueError("Unexpected DLL in the source editor archive")
+            check_windows(binary)
         subprocess.run([str(binary), "--self-test"], cwd=test, check=True, timeout=45)
         digest = hashlib.sha256((work / filename).read_bytes()).hexdigest()
         checksum = filename + ".sha256"

@@ -1,5 +1,6 @@
 #include "editors/Commands.h"
 #include "Workspace.h"
+#include "CommandOutput.h"
 #include "assets/Library.h"
 #include <SDL3/SDL_main.h>
 #include <iostream>
@@ -10,6 +11,7 @@ int main(int argc, char** argv) {
     using namespace std::literals;
     const auto mode = argc > 1 ? std::string_view(argv[1]) : ""sv;
     if (mode == "--help" || mode == "-h") {
+        AttachCommandOutput();
         std::cout << "Open BW2 Studio\n"
                      "  OpenBW2Studio [map|challenge|model|creature] [PATH]\n"
                      "  OpenBW2Studio [map|model|creature] --check PATH\n"
@@ -26,6 +28,7 @@ int main(int argc, char** argv) {
         --argc;
     }
     if (argc > 1 && std::string_view(argv[1]).starts_with("--")) {
+        AttachCommandOutput();
         if (area == Area::Model) return commands::Model(argc, argv);
         if (area == Area::Creature) return commands::Creature(argc, argv);
         return commands::Map(argc, argv);

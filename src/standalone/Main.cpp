@@ -1,3 +1,4 @@
+#include "CommandOutput.h"
 #include "Editor.h"
 
 #include <SDL3/SDL_main.h>
@@ -105,6 +106,7 @@ int Desktop(const char* path) {
 
 int main(int argc, char** argv) {
     const std::string_view first = argc > 1 ? argv[1] : "";
+    if (first.starts_with("--") || first == "-h" || argc > 2) studio::AttachCommandOutput();
     if (first == "--self-test") {
         if (!source_editor::SelfTest()) return 1;
         std::puts("Open BW2 Studio source editor checks passed.");

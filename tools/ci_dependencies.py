@@ -1,6 +1,7 @@
 """Prepare the platform toolchain on GitHub-hosted runners."""
 import hashlib
 import os
+import shutil
 from pathlib import Path
 import subprocess
 import sys
@@ -29,10 +30,17 @@ def sdl(archive, digest):
 if sys.platform == "darwin":
     run("brew", "install", "sdl3")
 elif sys.platform == "win32":
-    sdl("SDL3-devel-3.4.16-VC.zip", "1a784cb2a5c64d56fe7a62090fe9d242d9865f235e4ea9678f1a6ba4e693e7de")
-    config = next(p.parent for p in ROOT.rglob("*.cmake") if p.name.lower() in {"sdl3config.cmake", "sdl3-config.cmake"})
+    sdl("SDL3-3.4.16.tar.gz", "7322236cd12090c3eb40b9728be4d49c76f66ad17d04369584d4ecad5cf77c68")
+    prefix = ROOT / "prefix"
+    run("cmake", "-S", "SDL3-3.4.16", "-B", "sdl", "-A", "x64",
+        "-DSDL_SHARED=OFF", "-DSDL_STATIC=ON", "-DSDL_TEST_LIBRARY=OFF",
+        "-DSDL_TESTS=OFF", "-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded",
+        "-DCMAKE_POLICY_DEFAULT_CMP0091=NEW", f"-DCMAKE_INSTALL_PREFIX={prefix}")
+    run("cmake", "--build", "sdl", "--config", "Release", "--target", "install", "--parallel", "4")
+    shutil.copyfile(ROOT / "SDL3-3.4.16/LICENSE.txt", prefix / "LICENSE.txt")
+    config = next(p.parent for p in prefix.rglob("*.cmake") if p.name.lower() in {"sdl3config.cmake", "sdl3-config.cmake"})
     append("GITHUB_ENV", f"SDL3_DIR={config}")
-    append("GITHUB_ENV", f"CMAKE_PREFIX_PATH={config}")
+    append("GITHUB_ENV", f"CMAKE_PREFIX_PATH={prefix}")
 else:
     run("sudo", "apt-get", "update", "-qq")
     run("sudo", "apt-get", "install", "-y", "libx11-dev", "libxext-dev", "libxrandr-dev",

@@ -4,11 +4,13 @@ To use the four editors, download a [desktop ZIP](https://github.com/BWRealm/ope
 The SDK is only needed when compiling the complete app yourself.
 
 This optional configuration is for contributors who already have an authorized local copy of
-OpenBW2StudioSDK 0.1.0. There is no automatic download. The default [source editor](../README.md)
+OpenBW2StudioSDK 0.1.1. There is no automatic download. The default [source editor](../README.md)
 has no SDK dependency.
 
 1. Verify the archive using the checksum from the trusted distributor. Extract it outside the source tree.
 2. Match the SDK's operating system, CPU architecture, C++ toolchain and runtime. Install SDL3 development files.
+   For Windows x64 use SDL3 built as a static library with the MSVC Release runtime (`/MT`).
+   See the [build instructions](../README.md) for the CMake options.
 3. Review the exact source revision, including build scripts, before exposing a private SDK to it.
    Use an isolated, private build directory and a Release configuration.
 
