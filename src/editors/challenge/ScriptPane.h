@@ -20,6 +20,9 @@ public:
     static constexpr float divider = 12;
     float Split(float width, float y, float height, bool hasMap, float minMap = 278, bool allowToggle = true);
     void Bind(const Library& files, const Entry& entry, bool openStarter);
+    void OpenDocument(const std::filesystem::path& path);
+    void RecoverFile(const std::filesystem::path& path, bool expansion);
+    std::string_view VisibleSource() const { return page_.active ? page_.text : Source().text; }
     bool HasBuild() const { return !output_.empty(); }
     const challenge::Document& Source() const { return tabs_.Current().doc; }
     const std::string& Title() const { return tabs_.Current().name; }
@@ -38,7 +41,7 @@ public:
     std::size_t Additions() const { return tabs_.AddedCount(project_); }
 
 private:
-    enum class Action { LoadText, SaveText, LoadCode, SaveCode, SDKFolder, Runner };
+    enum class Action { LoadText, SaveText, LoadCode, SaveCode, RecoverBase, RecoverExpansion, ImportSources, ExportSources, SDKFolder, Runner };
     enum class Drawer { Closed, Problems, Debug };
     static constexpr float defaultFont = 18, defaultSplit = 0.54f;
     Action action_{};
@@ -73,6 +76,27 @@ private:
     std::string pinName_, pinMessage_;
     void PinFields(Canvas& canvas, const Ground& terrain, bool triple);
     bool LinkedSource() const;
+    struct Part {
+        std::string file, name;
+        std::size_t begin{}, end{};
+    };
+    enum class Scope { Project, File, Script };
+    struct Page {
+        std::vector<Part> parts;
+        std::size_t tab{}, index{}, begin{}, end{}, firstLine{};
+        std::string text;
+        Scope scope{Scope::File};
+        bool active{}, invalid{};
+    } page_;
+    void RefreshPage();
+    void ChoosePage(std::size_t index, Scope scope, bool focus = true);
+    void NavigatePage(std::size_t offset, bool isolate = false);
+    void SectionBar();
+    void CommitPage();
+    void FolderDialog(const std::filesystem::path& path);
+    bool Recovered() const;
+    void ShowFirstScript();
+    void ChlMenu(SDL_Window* window);
     void ClearBuild();
     void UndoButton();
     void UndoEdit();

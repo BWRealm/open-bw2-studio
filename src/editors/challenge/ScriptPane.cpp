@@ -1,6 +1,9 @@
 #include "StudioBridge.h"
 #include "ScriptPane.h"
 #include "assets/Dialog.h"
+#if __has_include("challenge/Recovery.h")
+#include "challenge/Recovery.h"
+#endif
 #include "assets/Output.h"
 #include "rendering/Widgets.h"
 
@@ -9,6 +12,8 @@
 
 namespace studio::land {
 namespace {
+constexpr SDL_DialogFileFilter sourceFilter{"Challenge source", "txt;challenge"};
+constexpr SDL_DialogFileFilter recoveredFilter{"Recovered Challenge", "challenge"};
 constexpr SDL_DialogFileFilter txtFilter{"Challenge source", "txt"};
 constexpr std::string_view example =
     "// Shift + click the map, then choose Use pin.\n"
@@ -60,13 +65,14 @@ void ScriptPane::Load(std::string_view raw, std::string title) {
 }
 
 void ScriptPane::Save(std::filesystem::path path) {
-    if (Key(Utf8(path.extension())) != ".txt") path += ".txt";
+    const auto extension = Recovered() ? ".challenge" : ".txt";
+    if (Key(Utf8(path.extension())) != extension) path += extension;
     const auto raw = Doc().Serialize();
     WriteNewFile(path, {reinterpret_cast<const std::uint8_t*>(raw.data()), raw.size()});
     if (tabs_.Current().location.empty()) {
         tabs_.Current().name = Utf8(path.filename());
         tabs_.Current().location = Utf8(std::filesystem::absolute(path).lexically_normal());
-        ClearBuild();
+        if (!Recovered()) ClearBuild();
     }
     tabs_.MarkCopySaved();
     if (tabs_.IsAddition()) RefreshProject();
@@ -84,14 +90,43 @@ void ScriptPane::PollDialog(const std::string& name) {
     if (action_ == Action::SDKFolder) { sdk_ = name; return; }
     if (action_ == Action::Runner) { runner_ = name; return; }
     const auto path = Path(name);
+    if (action_ == Action::ImportSources || action_ == Action::ExportSources) return FolderDialog(path);
     if (action_ == Action::SaveText) return Save(path);
     if (action_ == Action::LoadCode) return ReadCode(path);
+    if (action_ == Action::RecoverBase || action_ == Action::RecoverExpansion)
+        return RecoverFile(path, action_ == Action::RecoverExpansion);
     if (action_ == Action::SaveCode) return ExportCode(path);
-    if (Key(Utf8(path.extension())) != ".txt") throw std::runtime_error("Choose a TXT source or use Open CHL for bytecode.");
-    Remember();
+    OpenDocument(path);
+}
+
+void ScriptPane::OpenDocument(const std::filesystem::path& path) {
+    if (Busy()) throw std::runtime_error("Finish the current Challenge operation before opening a file.");
+    const auto extension = Key(Utf8(path.extension()));
+    if (extension != ".txt" && extension != ".challenge") throw std::runtime_error("Choose a source file or use Open CHL for bytecode.");
+#if !__has_include("challenge/Recovery.h")
+    if (extension == ".challenge") throw std::runtime_error("Opening recovered projects requires a newer Studio SDK.");
+#endif
     const Asset file{"", std::filesystem::absolute(path).lexically_normal(), {}};
-    tabs_.Open(ScriptFile{"", Utf8(path.filename()), file});
+    const ScriptFile source{"", Utf8(path.filename()), file};
+    const auto existing = tabs_.Find(source);
+    if (existing == tabs_.Index()) return;
+    Remember();
+#if __has_include("challenge/Recovery.h")
+    if (!existing && Key(Utf8(path.filename())) == "project.challenge") {
+        auto text = ReadSource(file);
+        auto title = source.name;
+        if (text.find("\nbegin script ") == text.npos && text.find("end manifest") != text.npos) {
+            text = challenge::recovery::ImportFolder(file.source.parent_path());
+            title = Utf8(file.source.parent_path().filename()) + ".challenge";
+        }
+        tabs_.Open(text, title, file.Location());
+    } else
+#endif
+    {
+        tabs_.Open(source);
+    }
     Restore();
+    if (!existing) ShowFirstScript();
 }
 
 namespace {
@@ -154,7 +189,7 @@ void ScriptPane::Project(SDL_Window* window) {
     Hint(canLink_ ? "Link the current tab to this map, browse sources or build the project." : "Open a land to link source files.");
     if (!ImGui::BeginPopup("Source lists")) return;
     LinkOptions();
-    ImGui::BeginDisabled(project_.empty());
+    ImGui::BeginDisabled(project_.empty() || Recovered());
     if (ImGui::MenuItem("Build project", "Shift + F9")) CompileLand();
     ImGui::EndDisabled();
     ImGui::TextDisabled("%zu linked sources   /   %zu new sources", LinkedCount(), Additions());
@@ -184,14 +219,16 @@ void ScriptPane::FileBar(SDL_Window* window, bool hasMap) {
     ImGui::SameLine();
     if (ImGui::Button("New")) Load({}, "Untitled.txt");
     ImGui::SameLine();
-    if (ImGui::Button("Open TXT")) {
+    if (ImGui::Button("Open source")) {
         action_ = Action::LoadText;
-        file_ = Dialog::Open(window, txtFilter);
+        file_ = Dialog::Open(window, sourceFilter);
     }
     ImGui::SameLine();
-    if (ImGui::Button("Save TXT copy")) {
+    if (ImGui::Button("Save copy")) {
         action_ = Action::SaveText;
-        file_ = Dialog::Save(window, txtFilter, Utf8(Path(Title()).stem()) + "-edited.txt");
+        const bool recovered = Recovered();
+        file_ = Dialog::Save(window, recovered ? recoveredFilter : txtFilter,
+                             Utf8(Path(Title()).stem()) + (recovered ? "-edited.challenge" : "-edited.txt"));
     }
     Hint("Write a new source file. Existing files are protected.");
     ImGui::SameLine();
@@ -208,7 +245,7 @@ void ScriptPane::FileTitle(bool hasMap) {
     ImGui::SameLine();
     ImGui::AlignTextToFramePadding();
     const auto pos = ImGui::GetCursorScreenPos();
-    const float titleWidth = ImGui::GetContentRegionAvail().x - 202;
+    const float titleWidth = std::max(1.0f, ImGui::GetContentRegionAvail().x - 202);
     RowText({pos.x, pos.y + 4}, titleWidth, Title() + (Doc().Dirty() ? " *" : ""), mint, 16);
     ImGui::Dummy({titleWidth, 22});
     Hint(Title());
@@ -230,7 +267,15 @@ void ScriptPane::Select(std::size_t index) {
 std::string ScriptPane::Target(std::size_t index) const {
     const auto& p = Doc().source.positions[index];
     const auto line = std::upper_bound(Doc().lines.begin(), Doc().lines.end(), p.begin) - Doc().lines.begin();
-    return "L" + std::to_string(line) + "   " + Role(p.role) + "   " + ChallengePosition({p.x, p.y, p.z}, p.hasY);
+    auto label = "L" + std::to_string(line);
+    if (page_.active && !page_.invalid) {
+        if (p.begin >= page_.begin && p.begin < page_.end) label = "L" + std::to_string(line - page_.firstLine);
+        else {
+            const auto part = std::ranges::upper_bound(page_.parts, p.begin, {}, &Part::end);
+            if (part != page_.parts.end()) label = part->file + " / " + part->name;
+        }
+    }
+    return label + "   " + Role(p.role) + "   " + ChallengePosition({p.x, p.y, p.z}, p.hasY);
 }
 
 void ScriptPane::ChooseTarget() {
@@ -314,7 +359,9 @@ void ScriptPane::Status(bool standalone) {
     } else if (!issues_.empty()) {
         ImGui::TextColored(warning, "%s  L%zu   %s", issues_[0].filename.c_str(), issues_[0].line, issues_[0].message.c_str());
         Hint(issues_[0].message);
-    } else if (!output_.empty())
+    } else if (!output_.empty() && Recovered())
+        ImGui::TextColored(mint, "Recovered project   ·   %zu bytes   ·   Export CHL", output_.size());
+    else if (!output_.empty())
         ImGui::TextColored(mint, "CHL v%u   ·   %zu bytes   ·   %zu instructions", sdk::scriptVersion, output_.size(), trace_.InstructionCount());
     else ImGui::TextDisabled("Ctrl + Space   Suggest    ·    Tab   Complete    ·    F9   Build");
 }
@@ -343,6 +390,7 @@ void ScriptPane::Draw(SDL_Window* window, Canvas& canvas, const Land* map) {
     AssistantDialog(window, canvas);
     BuildBar(window);
     SDKSettings(window);
+    SectionBar();
     const float available = ImGui::GetContentRegionAvail().y;
     const bool showPins = map && drawer_ == Drawer::Closed;
     float bottom = showPins ? 100.f : 28.f;

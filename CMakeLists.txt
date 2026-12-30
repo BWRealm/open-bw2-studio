@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(OpenBW2Studio VERSION 0.1.1 LANGUAGES CXX)
+project(OpenBW2Studio VERSION 0.2.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -37,6 +37,9 @@ function(studio_bundle target)
     set_target_properties(${target} PROPERTIES MACOSX_BUNDLE_BUNDLE_NAME "Open BW2 Studio"
       MACOSX_BUNDLE_GUI_IDENTIFIER "org.bwrealm.studio.${mode}" MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
       MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}")
+    # A new bundle version changes Info.plist even if the executable's sources did not change.
+    file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/${target}-bundle-version.txt" CONTENT "@PROJECT_VERSION@")
+    set_property(TARGET ${target} APPEND PROPERTY LINK_DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/${target}-bundle-version.txt")
     if(TARGET SDL3::SDL3-shared)
       add_custom_command(TARGET ${target} POST_BUILD COMMAND "${CMAKE_COMMAND}"
         "-DBUNDLE=$<TARGET_BUNDLE_DIR:${target}>" "-DAPP=$<TARGET_FILE:${target}>"
@@ -58,7 +61,7 @@ if(STUDIO_SDK_ROOT)
     set(CMAKE_CONFIGURATION_TYPES "Release" CACHE STRING "SDK configurations" FORCE)
   endif()
   set(OpenBW2StudioSDK_DIR "${config}")
-  find_package(OpenBW2StudioSDK 0.1.1 EXACT CONFIG REQUIRED PATHS "${config}" NO_DEFAULT_PATH)
+  find_package(OpenBW2StudioSDK 0.2.0 EXACT CONFIG REQUIRED PATHS "${config}" NO_DEFAULT_PATH)
   add_library(bw2_warnings INTERFACE)
   add_subdirectory(src/editors)
   add_subdirectory(app)

@@ -7,22 +7,30 @@
   <a href="LICENSE"><img alt="Studio source license" src="https://img.shields.io/badge/license-MIT-45c9ac"></a>
 </p>
 
-## Download Open BW2 Studio v0.1.1
+## Download Open BW2 Studio v0.2.0
 
 **All four editors are included.** No SDK, compiler or GitHub account is required to run the desktop app.
 
 | Platform | Portable ZIP | Requirements |
 | --- | --- | --- |
-| macOS on Apple silicon | [Download for Mac](https://github.com/BWRealm/open-bw2-studio/releases/download/v0.1.1/OpenBW2Studio-0.1.1-macOS-arm64.zip) | macOS 15+ with Metal. Ad hoc signed, without Apple notarization. |
-| Windows x64 | [Download for Windows](https://github.com/BWRealm/open-bw2-studio/releases/download/v0.1.1/OpenBW2Studio-0.1.1-Windows-x64.zip) | Run `OpenBW2Studio.exe` directly. SDL3 and the C++ runtime are built in. |
-| Linux x64 | [Download for Linux](https://github.com/BWRealm/open-bw2-studio/releases/download/v0.1.1/OpenBW2Studio-0.1.1-Linux-x64.zip) | Ubuntu 24.04 or compatible, with a Vulkan driver. |
+| macOS on Apple silicon | [Download for Mac](https://github.com/BWRealm/open-bw2-studio/releases/download/v0.2.0/OpenBW2Studio-0.2.0-macOS-arm64.zip) | macOS 15+ with Metal. Ad hoc signed, without Apple notarization. |
+| Windows x64 | [Download for Windows](https://github.com/BWRealm/open-bw2-studio/releases/download/v0.2.0/OpenBW2Studio-0.2.0-Windows-x64.zip) | Run `OpenBW2Studio.exe` directly. SDL3 and the C++ runtime are built in. |
+| Linux x64 | [Download for Linux](https://github.com/BWRealm/open-bw2-studio/releases/download/v0.2.0/OpenBW2Studio-0.2.0-Linux-x64.zip) | Ubuntu 24.04 or compatible, with a Vulkan driver. |
 
 Extract the ZIP to a fresh folder and launch **OpenBW2Studio**. Choose **Game folder** and select your installation
 containing `Data` and `Scripts`. Switch editors with Ctrl/Cmd + 1–4. Try `examples/Sprig.bwcreature`
 without an installation. Keep your projects separate from the game files.
 
-See the [release notes and SHA-256 checksums](https://github.com/BWRealm/open-bw2-studio/releases/tag/v0.1.1).
+See the [release notes and SHA-256 checksums](https://github.com/BWRealm/open-bw2-studio/releases/tag/v0.2.0).
 Game files are not included. The desktop downloads contain compiled runtime components.
+
+## Recover Challenge projects
+
+Lost the source for a land? In the desktop app, choose **Challenge → Open CHL** and select
+**Black & White 2** or **Battle of the Gods**. Studio checks that rebuilding the project produces
+the same bytes before opening it for editing. Browse one script at a time, then export a
+[folder of editable scripts](docs/desktop.md#challenge-recovery). Keep the original CHL as a backup.
+Compiled files do not preserve the original formatting or comments.
 
 ## Standalone source editor
 

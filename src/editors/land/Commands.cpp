@@ -1,5 +1,8 @@
 #include "StudioBridge.h"
 #include "Number.h"
+#if __has_include("challenge/Recovery.h")
+#include "challenge/Recovery.h"
+#endif
 #include "MapEditor.h"
 #include "assets/Output.h"
 #include "land/Heightmap.h"
@@ -93,7 +96,11 @@ studio::challenge::CompileResult CompileSource(const std::filesystem::path& sour
         const auto files = land::ChallengeFiles(catalog.files, catalog.maps.at(catalog.start));
         return challenge::CompileProject(land::ProjectInputs(files, {}));
     }
+#if __has_include("challenge/Recovery.h")
+    if (type != ".txt" && type != ".challenge") throw std::runtime_error("Choose a TXT or .challenge source file.");
+#else
     if (type != ".txt") throw std::runtime_error("Choose a TXT source file.");
+#endif
     challenge::Document doc;
     doc.Load(land::ReadSource(Asset{"", source, {}}));
     return challenge::Compile(doc.text, Utf8(source.filename()));
@@ -122,9 +129,43 @@ float Metres(std::string_view value) {
     return metres;
 }
 
+#if __has_include("challenge/Recovery.h")
+int DecompileFile(int argc, char** argv) {
+    using namespace studio;
+    namespace recovery = challenge::recovery;
+    if (argc != 5 || (std::string_view(argv[2]) != "bw2" && std::string_view(argv[2]) != "botg"))
+        throw std::runtime_error("Use --decompile bw2|botg input.chl output.challenge");
+    const auto source = Path(argv[3]), output = Path(argv[4]);
+    const bool folder = std::string_view(argv[1]) == "--decompile-folder";
+    if (Key(Utf8(source.extension())) != ".chl" || (!folder && Key(Utf8(output.extension())) != ".challenge"))
+        throw std::runtime_error("Choose a CHL file and a new .challenge output file.");
+    const auto file = Asset{"", source, {}}.Read();
+    const auto game = std::string_view(argv[2]) == "bw2" ? recovery::Game::BW2 : recovery::Game::BotG;
+    const auto project = recovery::Decompile(file.data, game, recovery::LoadDialogueTable(source));
+    if (folder) recovery::ExportFolder(output, project.source);
+    else WriteNewFile(output, {reinterpret_cast<const std::uint8_t*>(project.source.data()), project.source.size()});
+    std::cout << project.scripts << (project.scripts == 1 ? " script, " : " scripts, ") << project.instructions << " instructions verified\n";
+    return 0;
+}
+#endif
+
 int Author(int argc, char** argv) {
     using namespace studio;
     try {
+#if __has_include("challenge/Recovery.h")
+        const std::string_view action = argv[1];
+        if (action == "--decompile" || action == "--decompile-folder") return DecompileFile(argc, argv);
+        if (action == "--compile-folder") {
+            if (argc != 4 || Key(Utf8(Path(argv[3]).extension())) != ".chl")
+                throw std::runtime_error("Use --compile-folder source_folder output.chl");
+            const auto text = challenge::recovery::ImportFolder(Path(argv[2]));
+            const auto bytes = challenge::recovery::Recompile(text);
+            WriteNewFile(Path(argv[3]), bytes);
+            const auto count = challenge::recovery::Parts(text).size();
+            std::cout << bytes.size() << " bytes, " << count << (count == 1 ? " script\n" : " scripts\n");
+            return 0;
+        }
+#endif
         const bool project = std::string_view(argv[1]) == "--compile-project";
         if (project || std::string_view(argv[1]) == "--compile") {
             if (argc != 4) throw std::runtime_error("Use --compile source.txt output.chl or --compile-project scene.bwe output.chl");
@@ -142,10 +183,19 @@ int Author(int argc, char** argv) {
 int Command(std::string_view command, int argc, char** argv) {
     if (command == "--check" && argc == 3) return Check(argv[2]);
     if (command == "--export-raw" || command == "--import-raw" || command == "--export-png" || command == "--import-png") return Exchange(argc, argv);
+#if __has_include("challenge/Recovery.h")
+    if (command == "--decompile" || command == "--decompile-folder" || command == "--compile-folder") return Author(argc, argv);
+#endif
     if (command == "--compile" || command == "--compile-project" || command == "--new-land") return Author(argc, argv);
     std::cerr << "Use OpenBW2Studio [map|challenge] [map or installation]\n"
                  "  --check map_or_folder\n"
                  "  --new-land parent_folder name ground_metres water_metres\n"
+#if __has_include("challenge/Recovery.h")
+                 "  --decompile bw2|botg input.chl output.challenge\n"
+                 "  --compile input.challenge output.chl\n"
+                 "  --decompile-folder bw2|botg input.chl new_folder\n"
+                 "  --compile-folder source_folder output.chl\n"
+#endif
                  "  --compile source.txt output.chl\n"
                  "  --compile-project scene.bwe output.chl\n"
                  "  --export-png source.ter output.png   | --export-raw source.ter output.raw\n"

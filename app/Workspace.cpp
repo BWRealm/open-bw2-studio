@@ -18,6 +18,7 @@ constexpr std::array keys{ImGuiKey_1, ImGuiKey_2, ImGuiKey_3, ImGuiKey_4};
 
 Area Destination(const std::string& path, Area current) {
     const auto ext = Key(Utf8(Path(path).extension()));
+    if (ext == ".challenge") return Area::Challenge;
     if (ext == ".bwe" || ext == ".ter") return current == Area::Challenge ? current : Area::Map;
     if (ext == ".bwm" || ext == ".obj") return Area::Model;
     if (ext == ".csk" || ext == ".bwcreature" || ext == ".glb" || ext == ".fbx") return Area::Creature;

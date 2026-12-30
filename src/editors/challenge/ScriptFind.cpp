@@ -27,6 +27,17 @@ void ScriptPane::Find() {
     if (ImGui::Button("Find") || (!Busy() && ImGui::Shortcut(shortcut, ImGuiInputFlags_RouteGlobal))) BeginFind(false);
     Hint("Find in file   /   Ctrl or Cmd + F\nFind in project   /   Ctrl or Cmd + Shift + F");
     if (!Busy() && ImGui::Shortcut(shortcut | ImGuiMod_Shift, ImGuiInputFlags_RouteGlobal)) BeginFind(true);
+    if (Recovered()) {
+        ImGui::SameLine();
+        if (ImGui::Button("Scripts")) {
+            searchMode_ = SearchMode::Outline;
+            search_.clear();
+            projectSearch_ = false;
+            searchDirty_ = true;
+            ImGui::OpenPopup("Find in file");
+        }
+        Hint("Jump to a recovered script by name.");
+    }
     if (!ImGui::BeginPopup("Find in file")) return;
     SearchOptions();
     Matches();
@@ -84,6 +95,7 @@ void ScriptPane::VisitMatch(const challenge::SearchHit& hit) {
         OpenItem(nullptr, *file);
         if (tabs_.Find(*file) != tabs_.Index()) return;
     }
+    if (!projectSearch_ && searchMode_ == SearchMode::Outline) NavigatePage(hit.begin, true);
     locate_.emplace(hit.begin, hit.end);
     Jump(hit.line);
     ImGui::CloseCurrentPopup();
@@ -116,9 +128,9 @@ void ScriptPane::Matches() {
 
 void ScriptPane::Locate(ImGuiInputTextCallbackData& edit) {
     if (!locate_) return;
-    if (locate_->end <= static_cast<std::size_t>(edit.BufTextLen)) {
-        edit.SelectionStart = static_cast<int>(locate_->begin);
-        edit.CursorPos = edit.SelectionEnd = static_cast<int>(locate_->end);
+    if (locate_->begin >= page_.begin && locate_->end <= page_.begin + static_cast<std::size_t>(edit.BufTextLen)) {
+        edit.SelectionStart = static_cast<int>(locate_->begin - page_.begin);
+        edit.CursorPos = edit.SelectionEnd = static_cast<int>(locate_->end - page_.begin);
     }
     locate_.reset();
 }
