@@ -64,7 +64,7 @@ class Boundary(unittest.TestCase):
 
     def test_no_automatic_private_download(self):
         source = (ROOT / "CMakeLists.txt").read_text()
-        self.assertIn("find_package(OpenBW2StudioSDK 0.1.1 EXACT CONFIG REQUIRED", source)
+        self.assertIn("find_package(OpenBW2StudioSDK 0.2.0 EXACT CONFIG REQUIRED", source)
         self.assertIn("NO_DEFAULT_PATH", source)
         self.assertNotIn("GIT_REPOSITORY", source)
         workflow = (ROOT / ".github/workflows/studio.yml").read_text()

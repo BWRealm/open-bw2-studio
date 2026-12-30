@@ -30,6 +30,16 @@ MapEditor::MapEditor(SDL_GPUDevice* device, const std::string& path, bool challe
 }
 
 void MapEditor::Open(const std::string& path) {
+    if (Key(Utf8(Path(path).extension())) == ".challenge") {
+        try {
+            scripts_.OpenDocument(Path(path));
+            ShowChallenge(true);
+            status_.clear();
+        } catch (const std::exception& error) {
+            status_ = error.what();
+        }
+        return;
+    }
     if (pending_.valid()) return;
     status_ = "Reading maps and model sheets...";
     pending_ = std::async(std::launch::async, [path, current = doc_ ? doc_->catalog : nullptr] {
@@ -485,7 +495,11 @@ void MapEditor::Draw(const Frame& frame) {
     }
     Poll();
     PollSave(frame.window);
-    if (!frame.open.empty()) Request([this, path = frame.open] { Open(path); });
+    if (!frame.open.empty()) {
+        // A dropped source opens alongside the map and never replaces terrain or placements.
+        if (Key(Utf8(Path(frame.open).extension())) == ".challenge") Open(frame.open);
+        else Request([this, path = frame.open] { Open(path); });
+    }
     const auto [w, h] = EditorSize();
     Pane("Header", 0, 0, w, header, {17, 14});
     Header(frame);

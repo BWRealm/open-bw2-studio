@@ -182,13 +182,13 @@ void PlaySession::Teleport(Point point) {
 void PlaySession::Compass(const Canvas& canvas, ImVec2 pos, float size) {
     const auto end = ImVec2(pos.x + size, pos.y + size);
     auto* draw = ImGui::GetWindowDrawList();
-    draw->AddImageRounded(reinterpret_cast<ImTextureID>(canvas.OverviewTexture(map_)), pos, end, {0, 0}, {1, 1}, IM_COL32_WHITE, 7);
+    draw->AddImageRounded(reinterpret_cast<ImTextureID>(canvas.OverviewTexture(map_)), pos, end, {1, 0}, {0, 1}, IM_COL32_WHITE, 7);
     draw->AddRect(pos, end, IM_COL32(214, 230, 243, 192), 7);
-    const auto project = [&](Point p) { return ImVec2(pos.x + p.x * size / edge, pos.y + p.z * size / edge); };
+    const auto project = [&](Point p) { return ImVec2(end.x - p.x * size / edge, pos.y + p.z * size / edge); };
     for (const auto& town : map_.towns) draw->AddCircleFilled(project(town), 2, IM_COL32(255, 210, 100, 255));
     const auto pose = travel_.Transform();
     const auto at = project(pose.origin);
-    const ImVec2 tip{at.x - pose.sine * 12, at.y + pose.cosine * 12};
+    const ImVec2 tip{at.x + pose.sine * 12, at.y + pose.cosine * 12};
     draw->AddLine(at, tip, IM_COL32_BLACK, 6);
     draw->AddLine(at, tip, IM_COL32_WHITE, 3);
     draw->AddCircleFilled(at, 6, IM_COL32_BLACK);
@@ -197,7 +197,7 @@ void PlaySession::Compass(const Canvas& canvas, ImVec2 pos, float size) {
     ImGui::SetTooltip("Click to travel here");
     if (ImGui::IsMouseClicked(0)) {
         const auto mouse = ImGui::GetMousePos();
-        Teleport({(mouse.x - pos.x) * edge / size, 0, (mouse.y - pos.y) * edge / size});
+        Teleport({(end.x - mouse.x) * edge / size, 0, (mouse.y - pos.y) * edge / size});
     }
 }
 

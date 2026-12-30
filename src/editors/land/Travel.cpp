@@ -108,7 +108,7 @@ bool Travel::Spawn(Point location) {
 
 bool Travel::Move(float forward, float turn, bool run, float dt) {
     const float seconds = std::clamp(dt, 0.0f, 0.1f);
-    heading_ = std::remainder(heading_ + turn * seconds * 2.2f, circle);
+    heading_ = std::remainder(heading_ - turn * seconds * 2.2f, circle);
     const float distance = forward * seconds * (run ? 15.0f : 6.0f);
     if (!distance) return false;
     const Point direction{std::sin(heading_), 0, -std::cos(heading_)};
@@ -135,7 +135,7 @@ void Travel::Centre() {
 }
 
 void Travel::Orbit(float horizontal, float vertical, float wheel) {
-    orbit_ = std::remainder(orbit_ - horizontal * 0.008f, circle);
+    orbit_ = std::remainder(orbit_ + horizontal * 0.008f, circle);
     pitch_ = std::clamp(pitch_ + vertical * 0.008f, 0.06f, 1.42f);
     zoom_ = std::clamp(zoom_ * std::exp(wheel * 0.13f), 0.4f, 1.6f);
 }
@@ -154,10 +154,10 @@ CameraFrame Travel::Chase(float height, float aspect) const {
     camera.pitch = pitch_;
     camera.zoom = zoom_;
     const auto target = position_ + Point{0, height * 0.55f, 0};
-    auto view = camera.Frame(target, height, aspect);
+    auto view = camera.LandFrame(target, height, aspect);
     while (camera.pitch < 1.42f && !Visible(view, target)) {
         camera.pitch += 0.1f;
-        view = camera.Frame(target, height, aspect);
+        view = camera.LandFrame(target, height, aspect);
     }
     view.nearPlane = 0.15f;
     view.farPlane = edge * 1.5f;

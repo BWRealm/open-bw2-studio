@@ -11,7 +11,10 @@ constexpr SDL_DialogFileFilter chl{"Compiled Challenge", "chl"};
 }  // namespace
 
 void ScriptPane::Jump(std::size_t line) {
-    if (line && line <= Doc().lines.size()) focusLine_ = jump_ = line;
+    if (line && line <= Doc().lines.size()) {
+        if (page_.active) NavigatePage(Doc().lines[line - 1]);
+        focusLine_ = jump_ = line;
+    }
 }
 
 void ScriptPane::PositionLine() {
@@ -35,6 +38,7 @@ void ScriptPane::SourceChanged() {
 }
 
 void ScriptPane::RefreshSource() {
+    RefreshPage();
     selection_ = {};
     locate_.reset();
     searchDirty_ = true;
@@ -53,6 +57,13 @@ void ScriptPane::Build() {
     if (issues_.empty()) {
         auto result = challenge::Compile(Doc().text, Title());
         issues_ = std::move(result.errors);
+        if (issues_.empty() && Recovered()) {
+            // Original line numbers belong to several source files. Do not jump to them in the combined document.
+            output_ = std::move(result.bytes);
+            drawer_ = Drawer::Closed;
+            message_ = "Built " + std::to_string(output_.size()) + " bytes. Export CHL writes a new file.";
+            return;
+        }
         if (issues_.empty()) return SetBuild(std::move(result.bytes), Title());
     }
     drawer_ = Drawer::Problems;
@@ -102,8 +113,9 @@ void ScriptPane::BuildBar(SDL_Window* window) {
             message_ = error.what();
         }
     }
-    Hint("Compile this file to CHL  /  F9\nPortable language subset. Unsupported statements are reported.");
-    if (!Busy() && !project_.empty() && ImGui::Shortcut(ImGuiMod_Shift | ImGuiKey_F9, ImGuiInputFlags_RouteGlobal)) CompileLand();
+    Hint(Recovered() ? "Recompile the entire recovered project  /  F9"
+                     : "Compile this file to CHL  /  F9\nPortable language subset. Unsupported statements are reported.");
+    if (!Busy() && !Recovered() && !project_.empty() && ImGui::Shortcut(ImGuiMod_Shift | ImGuiKey_F9, ImGuiInputFlags_RouteGlobal)) CompileLand();
     BuildActions(window);
     ImGui::PopStyleVar();
 }
@@ -118,16 +130,19 @@ void ScriptPane::BuildActions(SDL_Window* window) {
     ImGui::EndDisabled();
     Hint("Write a verified build to a new file");
     ImGui::SameLine();
-    if (ImGui::Button("Open CHL")) {
-        action_ = Action::LoadCode;
-        file_ = Dialog::Open(window, chl);
+    ChlMenu(window);
+    if (Recovered() && traceTitle_.empty()) {
+        ImGui::SameLine();
+        ImGui::TextColored(mint, "%s", Doc().text.starts_with("challenge botg") ? "BotG" : "BW2");
+        Hint("Recovered project. Use Scripts to navigate. F9 compiles the complete project.");
+        return;
     }
-    Hint("Inspect compiled bytecode separately. The current script stays open.");
     ImGui::SameLine();
     ImGui::BeginDisabled(trace_.ScriptCount() == 0);
     if (Choice("Debug", drawer_ == Drawer::Debug)) drawer_ = drawer_ == Drawer::Debug ? Drawer::Closed : Drawer::Debug;
     ImGui::EndDisabled();
     Hint("Toggle the single-task trace. Build or open a CHL first.");
+    if (Recovered()) return;
     ImGui::SameLine();
     if (ImGui::Button("SDK")) ImGui::OpenPopup("Original SDK");
     Hint("Build a file or an ordered project using the original Windows SDK");

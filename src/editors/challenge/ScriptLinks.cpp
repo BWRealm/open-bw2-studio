@@ -7,7 +7,7 @@
 
 namespace studio::land {
 void ScriptPane::LinkOptions() {
-    if (!canLink_) return;
+    if (!canLink_ || Recovered()) return;
     if (tabs_.IsAddition()) {
         if (!ImGui::MenuItem("Unlink current source")) return;
         try {

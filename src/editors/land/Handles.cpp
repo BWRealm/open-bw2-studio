@@ -102,7 +102,7 @@ Gizmo Gizmo::At(const CameraFrame& view, ImVec2 pos, ImVec2 area, const Placemen
     const auto radius = std::clamp(footprint * units + 10, 42.f, 88.f);
     const ImVec2 center{pos.x + area.x * (1 + p.x) / 2, pos.y + area.y * (1 - p.y) / 2};
     const ImVec2 radii{radius, radius * std::max(0.45f, std::abs(view.forward.y))};
-    return {center, radii, std::atan2(-view.right.z, view.right.x), item.source && item.source->angleColumn != 0};
+    return {center, radii, std::atan2(view.right.z, -view.right.x), item.source && item.source->angleColumn != 0};
 }
 
 float Gizmo::Bearing(ImVec2 mouse) const {
@@ -136,7 +136,7 @@ void Gizmo::Draw(float angle, Handle hot, bool selected) const {
         for (unsigned i = 0; i < arc.size(); ++i) arc[i] = OnRing(i * (2 * pi / arc.size()));
         draw.AddPolyline(arc.data(), arc.size(), ink, ImDrawFlags_Closed, 5);
         draw.AddPolyline(arc.data(), arc.size(), rim, ImDrawFlags_Closed, 2);
-        const auto heading = OnRing(angle + yaw + pi / 2);
+        const auto heading = OnRing(pi / 2 - angle - yaw);
         draw.AddLine(center, heading, ink, 4);
         draw.AddLine(center, heading, rim, 2);
         draw.AddCircleFilled(heading, 6, ink);

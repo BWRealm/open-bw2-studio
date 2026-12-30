@@ -1,5 +1,8 @@
 #include "ScriptPane.h"
 #include "rendering/Widgets.h"
+#if __has_include("challenge/Recovery.h")
+#include "challenge/Recovery.h"
+#endif
 
 #include <imgui_internal.h>
 #include <misc/cpp/imgui_stdlib.h>
@@ -43,7 +46,8 @@ void DrawLine(ImDrawList& draw, ImVec2 at, const Document& doc, std::size_t line
 
 // InputTextMultiline owns selection, caret, IME and scrolling. Paint its visible lines in the same
 // child window so the map, file dialogs and popups always keep their own clip and draw order.
-void Highlight(ImGuiWindow& child, const Document& doc, std::size_t selected, float scrollX, const std::vector<CompileError>& issues, const auto& local) {
+void Highlight(ImGuiWindow& child, const Document& doc, std::size_t selected, float scrollX, const std::vector<CompileError>& issues,
+               std::size_t base, std::size_t limit, const auto& local) {
     const auto& clip = child.InnerClipRect;
     const auto padding = ImGui::GetStyle().FramePadding;
     const auto height = ImGui::GetFontSize();
@@ -54,15 +58,15 @@ void Highlight(ImGuiWindow& child, const Document& doc, std::size_t selected, fl
     auto* gutter = ImGui::GetWindowDrawList();
     gutter->PushClipRect({ImGui::GetWindowPos().x, clip.Min.y}, {child.Pos.x, clip.Max.y}, true);
     const auto first = static_cast<std::size_t>(std::max(0.f, (clip.Min.y - top) / height));
-    for (std::size_t i = first; i < doc.lines.size(); ++i) {
-        const float y = top + i * height;
+    for (std::size_t i = base + first; i < doc.lines.size() && doc.lines[i] <= limit; ++i) {
+        const float y = top + (i - base) * height;
         if (y > clip.Max.y) break;
-        const auto number = std::to_string(i + 1);
+        const auto number = std::to_string(i + 1 - base);
         const auto error = std::ranges::any_of(issues, [&](const auto& issue) { return issue.line == i + 1 && local(issue); });
         const auto tint = error ? IM_COL32(255, 132, 120, 255) : Color(i == selected ? TokenKind::Keyword : TokenKind::Comment);
         if (i == selected) draw.AddRectFilled({clip.Min.x, y}, {clip.Max.x, y + height}, IM_COL32(94, 217, 188, 20));
         gutter->AddText({child.Pos.x - 9 - ImGui::CalcTextSize(number.c_str()).x, y}, tint, number.c_str());
-        DrawLine(draw, {x, y}, doc, i);
+        if (doc.lines[i] < limit) DrawLine(draw, {x, y}, doc, i);
     }
     gutter->PopClipRect();
     draw.PopClipRect();
@@ -121,6 +125,7 @@ void ScriptPane::SourceUndoShortcut(ImGuiID id) {
 }
 
 void ScriptPane::Editor(float bottom) {
+    if (page_.active) ImGui::PushID(static_cast<int>(page_.begin * 2 + (page_.scope == Scope::Script)));
     ImGui::PushFont(font_, size_);
     ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(0, 0, 0, 0));
     ImGui::PushStyleColor(ImGuiCol_InputTextCursor, IM_COL32(241, 244, 252, 255));
@@ -140,15 +145,19 @@ void ScriptPane::Editor(float bottom) {
         locate_ = challenge::Span{cursor_, cursor_};
         flags |= ImGuiInputTextFlags_CallbackAlways;
     }
-    const bool changed = ImGui::InputTextMultiline("##source", &Doc().text, {-1, -bottom}, flags, EditCallback, this);
+    auto& buffer = page_.active ? page_.text : Doc().text;
+    const bool scoped = page_.active;
+    const bool changed = ImGui::InputTextMultiline("##source", &buffer, {-1, -bottom}, flags, EditCallback, this);
     ImGui::PopStyleColor(3);
     if (changed) {
+        if (scoped) CommitPage();
         Doc().Reindex();
         Select(0);
         SourceChanged();
     }
     if (windows.Size > before) RenderSource(*windows.back(), id, changed);
     ImGui::PopFont();
+    if (scoped) ImGui::PopID();
 }
 
 void ScriptPane::RenderSource(ImGuiWindow& child, ImGuiID id, bool changed) {
@@ -157,18 +166,18 @@ void ScriptPane::RenderSource(ImGuiWindow& child, ImGuiID id, bool changed) {
     const bool scrolling = active == ImGui::GetWindowScrollbarID(&child, ImGuiAxis_Y);
     if (state && active == id) {
         const auto a = static_cast<std::size_t>(state->GetSelectionStart()), b = static_cast<std::size_t>(state->GetSelectionEnd());
-        selection_ = {std::min(a, b), std::max(a, b)};
-        UpdateCaret(static_cast<std::size_t>(state->GetCursorPos()), changed, state->HasSelection());
+        selection_ = {page_.begin + std::min(a, b), page_.begin + std::max(a, b)};
+        UpdateCaret(page_.begin + static_cast<std::size_t>(state->GetCursorPos()), changed, state->HasSelection());
     } else suggestions_ = {};
     const auto line = focusLine_ ? focusLine_ - 1 : ActiveLine(Doc(), selected_);
     ScrollToLine(&child);
     Highlight(child, Doc(), line, state && (active == id || scrolling) ? state->Scroll.x : 0, issues_,
-              [this](const auto& issue) { return LocalIssue(issue); });
+              page_.firstLine, page_.active ? page_.end : Doc().text.size(), [this](const auto& issue) { return LocalIssue(issue); });
 }
 
 void ScriptPane::ScrollToLine(ImGuiWindow* child) {
     if (!jump_) return;
-    const auto target = jump_ - 1;
+    const auto target = jump_ > page_.firstLine ? jump_ - 1 - page_.firstLine : 0;
     ImGui::SetScrollY(child, std::max(0.f, target * ImGui::GetFontSize() - child->Size.y * 0.4f));
     jump_ = 0;
 }
@@ -197,17 +206,18 @@ int ScriptPane::EditCallback(ImGuiInputTextCallbackData* data) {
 void ScriptPane::Accept(ImGuiInputTextCallbackData& edit) {
     const auto cursor = static_cast<std::size_t>(edit.CursorPos);
     if (edit.HasSelection()) return;
-    if (suggestions_.options.empty() || cursor != cursor_ || std::string_view(edit.Buf, edit.BufTextLen) != Doc().text) {
+    if (suggestions_.options.empty() || cursor + page_.begin != cursor_ || suggestions_.begin < page_.begin ||
+        suggestions_.end > page_.begin + static_cast<std::size_t>(edit.BufTextLen) || std::string_view(edit.Buf, edit.BufTextLen) != VisibleSource()) {
         edit.InsertChars(edit.CursorPos, "    ");
         return;
     }
     const auto& selected = suggestions_.options.at(suggestion_);
-    const auto from = static_cast<int>(suggestions_.begin);
+    const auto from = static_cast<int>(suggestions_.begin - page_.begin);
     edit.DeleteChars(from, static_cast<int>(suggestions_.end - suggestions_.begin));
     edit.InsertChars(from, selected.c_str());
     edit.CursorPos = edit.SelectionStart = edit.SelectionEnd = from + static_cast<int>(selected.size());
     suggestions_ = {};
-    cursor_ = static_cast<std::size_t>(edit.CursorPos);
+    cursor_ = page_.begin + static_cast<std::size_t>(edit.CursorPos);
 }
 
 bool ScriptPane::NavigateCompletions() {
@@ -245,7 +255,19 @@ void ScriptPane::Completions() {
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, {4, 3});
     if (ImGui::BeginTooltip()) {
         for (auto i = first; i < first + rows; ++i) {
-            const auto symbol = challenge::FindCompilerEnum(list[i]);
+            auto symbol = challenge::FindCompilerEnum(list[i]);
+#if __has_include("challenge/Recovery.h")
+            if (symbol) {
+                if (const auto game = challenge::recovery::Detect(Doc().text)) {
+                    const auto value = challenge::recovery::NamedValue(*game, list[i]);
+                    if (!value) symbol.reset();
+                    else {
+                        symbol->value = *value;
+                        if (*game == challenge::recovery::Game::BotG) symbol->source = "BotG";
+                    }
+                }
+            }
+#endif
             const auto tint = symbol ? ImGui::ColorConvertU32ToFloat4(Color(TokenKind::EnumConstant)) : ImGui::GetStyleColorVec4(ImGuiCol_Text);
             if (i == suggestion_) {
                 const auto at = ImGui::GetCursorScreenPos();
