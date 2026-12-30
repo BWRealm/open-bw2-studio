@@ -101,7 +101,7 @@ void Ring(ImDrawList& draw, ImVec2 p, float radius) {
 }  // namespace
 
 CameraFrame Canvas::View(const Land& map, float aspect) const {
-    auto view = camera.Frame(target, map.scene.radius, aspect);
+    auto view = camera.LandFrame(target, map.scene.radius, aspect);
     view.nearPlane = 0.45f;
     return view;
 }
@@ -212,7 +212,7 @@ void Canvas::Zoom(float factor) {
 
 void Canvas::Pan(const Land& map, ImVec2 area, ImVec2 delta) {
     const float unit = 2.38f * map.scene.radius / (camera.zoom * std::min(area.x, area.y));
-    const auto x = -delta.x * unit;
+    const auto x = delta.x * unit;
     const auto z = -delta.y * unit / std::max(0.25f, std::sin(camera.pitch));
     const auto co = std::cos(camera.yaw), si = std::sin(camera.yaw);
     target = SurfaceAt(map, target.x + co * x + si * z, target.z - si * x + co * z);
@@ -303,7 +303,7 @@ void Canvas::Target(const Land& map, ImVec2 pos, ImVec2 area) {
     if (drag.kind == Handle::Turn) {
         constexpr float turn = 2 * std::numbers::pi_v<float>;
         const auto delta = std::remainder(gizmo_.Bearing(ImGui::GetMousePos()) - drag.start, turn);
-        drag.angle = std::fmod(map.objects[drag.index].angle + delta, turn);
+        drag.angle = std::fmod(map.objects[drag.index].angle - delta, turn);
         return;
     }
     if (auto point = GroundUnderMouse(map, View(map, area.x / area.y), pos, area)) drag.destination = Snap(map, *point);
@@ -386,7 +386,7 @@ void Canvas::CameraDrag(const Land& map, ImVec2 area) {
     if (!orbit && !ImGui::IsMouseDragging(ImGuiMouseButton_Left)) return;
     if (io.KeyShift || (orbit && io.KeyCtrl)) return Pan(map, area, io.MouseDelta);
     camera.orthographic = false;
-    camera.yaw = std::remainder(camera.yaw - io.MouseDelta.x * 0.008f, 2 * std::numbers::pi_v<float>);
+    camera.yaw = std::remainder(camera.yaw + io.MouseDelta.x * 0.008f, 2 * std::numbers::pi_v<float>);
     camera.pitch = std::clamp(camera.pitch + io.MouseDelta.y * 0.008f, 0.15f, 1.56f);
     dirty = true;
 }
@@ -599,21 +599,21 @@ void Canvas::Navigator(const Land& map) {
     auto* draw = ImGui::GetWindowDrawList();
     ImGui::InvisibleButton("Navigator", {size, size});
     draw->AddImageRounded(reinterpret_cast<ImTextureID>(OverviewTexture(map)), p, {p.x + size, p.y + size},
-                          {0, 0}, {1, 1}, IM_COL32_WHITE, 6);
+                          {1, 0}, {0, 1}, IM_COL32_WHITE, 6);
     if (ImGui::IsItemActive()) {
         const auto mouse = ImGui::GetMousePos();
-        target = SurfaceAt(map, (mouse.x - p.x) * edge / size, (mouse.y - p.y) * edge / size);
+        target = SurfaceAt(map, (p.x + size - mouse.x) * edge / size, (mouse.y - p.y) * edge / size);
         if (camera.zoom < 4) Focus(target, 10);
         selected = -1;
         dirty = true;
     }
     Hint("Click or drag to move the camera");
     for (const auto& town : map.towns) {
-        ImVec2 centre{p.x + town.x * size / edge, p.y + town.z * size / edge};
+        ImVec2 centre{p.x + size - town.x * size / edge, p.y + town.z * size / edge};
         draw->AddCircleFilled(centre, 4.5f, dark);
         draw->AddCircleFilled(centre, 2.5f, IM_COL32(255, 209, 118, 255));
     }
-    auto centre = ImVec2(p.x + target.x * size / edge, p.y + target.z * size / edge);
+    auto centre = ImVec2(p.x + size - target.x * size / edge, p.y + target.z * size / edge);
     Ring(*draw, centre, 7);
     const auto half = size * 0.5f / camera.zoom;
     draw->PushClipRect(p, {p.x + size, p.y + size}, true);

@@ -57,7 +57,7 @@ void Swatch(const LandPatch& clip) {
     for (int j = 0; j < rows; ++j) {
         const int row = j * (clip.depth - 1) / std::max(1, rows - 1);
         for (int i = 0; i < cols; ++i) {
-            const auto y = clip.heights[row * clip.width + i * (clip.width - 1) / std::max(1, cols - 1)];
+            const auto y = clip.heights[row * clip.width + (cols - 1 - i) * (clip.width - 1) / std::max(1, cols - 1)];
             const auto t = (y - clip.base) * factor + base;
             const auto rgb = ImGui::ColorConvertFloat4ToU32(ImVec4(0.06f + 0.51f * t, 0.19f + 0.71f * t, 0.29f + 0.48f * t, 1));
             const ImVec2 a(origin.x + width * i / cols, origin.y + height * j / rows);
