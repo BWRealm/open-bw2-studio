@@ -1,0 +1,5 @@
+* text=auto
+*.py text eol=lf
+*.cmake text eol=lf
+*.jpg -text
+*.gif -text

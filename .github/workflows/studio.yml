@@ -1,0 +1,45 @@
+name: Studio
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source:
+    name: Source editor on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15, windows-2022]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify source boundary
+        run: python3 tools/check_tree.py --history
+      - name: Install SDL
+        run: python3 tools/ci_dependencies.py
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build --config Release --parallel 3
+      - name: Test
+        run: ctest --test-dir build -C Release --output-on-failure --timeout 120
+      - name: Verify extracted source editor
+        run: cmake --build build --config Release --target studio_package
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: github.event_name == 'push'
+        with:
+          name: StudioSource-${{ matrix.os }}
+          path: build/packages/StudioSource-*.zip*
+          if-no-files-found: error
+          retention-days: 7

@@ -1,0 +1,71 @@
+<h1 align="center">Open BW2 Studio</h1>
+
+<p align="center"><strong>Write Challenge scripts and build tools for Black &amp; White 2.</strong></p>
+
+<p align="center">
+  <a href="https://github.com/BWRealm/open-bw2-studio/actions/workflows/studio.yml"><img alt="Studio CI" src="https://github.com/BWRealm/open-bw2-studio/actions/workflows/studio.yml/badge.svg?branch=main"></a>
+  <a href="LICENSE"><img alt="Studio source license" src="https://img.shields.io/badge/license-MIT-45c9ac"></a>
+</p>
+
+## Start with a script
+
+The **standalone source editor** runs on Windows, macOS and Linux without a game installation,
+a private SDK or a connected account. Start with a template or drop a UTF-8 source file into the editor.
+Follow the highlighted script, jump between definitions, search the document and insert coordinates
+from the bookmark panel. Use **Save As** to keep the original file intact.
+
+This repository also contains the C++ frontends for all four desktop workspaces.
+**Loading game assets, working with 3D scenes and compiling or debugging scripts require the private desktop SDK.**
+The public build edits text offline. The full desktop application and SDK are distributed separately to authorized users.
+
+## Build and run
+
+Install CMake 3.24+, Python 3.9+, Git, a C++20 toolchain and SDL3 development files (3.2 or newer).
+CMake fetches a checksum-pinned version of Dear ImGui. To build offline, provide a local copy of
+Dear ImGui 1.92.5 with `-DFETCHCONTENT_SOURCE_DIR_IMGUI=/path/to/imgui`.
+
+```sh
+cmake -S . -B build/source -DCMAKE_BUILD_TYPE=Release
+cmake --build build/source --config Release --parallel
+ctest --test-dir build/source -C Release --output-on-failure
+cmake --build build/source --config Release --target run_studio
+```
+
+Use `make test` and `make run` with Make. To create a portable archive run `make package`.
+[CI](https://github.com/BWRealm/open-bw2-studio/actions/workflows/studio.yml) builds and tests the source editor on three platforms.
+Extract the ZIP inside the artifact for your system. On Linux install SDL3, on Windows keep the included SDL DLL beside the executable.
+The macOS build is ad hoc signed and has no Apple notarization.
+
+## Full desktop tour
+
+The following preview shows the **SDK-enabled desktop build**. Land and Challenge share one workspace.
+Drag a marker on the terrain to update coordinates in the script.
+
+![Full Studio desktop with Land, Challenge, Models and Creatures](docs/media/studio-tour.gif)
+
+| [Land](src/editors/land) | [Challenge](src/editors/challenge) |
+| --- | --- |
+| [![Terrain and map layers](docs/media/land.jpg)](docs/media/land.jpg) | [![Dragging a map marker beside the script](docs/media/challenge.jpg)](docs/media/challenge.jpg) |
+| Sculpt terrain, paint layers and draw roads. | Place markers, build projects and debug scripts. |
+| **[Models](src/editors/model)** | **[Creatures](src/editors/creature)** |
+| [![Shrine with mesh controls](docs/media/models.jpg)](docs/media/models.jpg) | [![Tiger alignment and fur controls](docs/media/creatures.jpg)](docs/media/creatures.jpg) |
+| Inspect materials, edit points and exchange geometry. | Import a rig, add motion clips and preview alignment. |
+
+### Local desktop builds
+
+If you already have the matching precompiled SDK, use the [desktop build guide](docs/desktop.md).
+Public CI only builds the standalone application.
+
+## Contributing
+
+Contributions are welcome. You can work on the source editor, test coverage, documentation or the desktop interface.
+Please read [AGENTS.md](AGENTS.md) and the [PR template](.github/pull_request_template.md) first.
+
+1. Reproduce the behavior with a failing test. Implement the smallest fix and refactor with tests passing.
+2. Run `make test` and review the staged diff. Install optional Lefthook 2 checks with `make hooks`.
+3. Perform a separate self-review before opening a PR. Record the base, findings, fixes, test results and untested environments.
+
+## License
+
+The [MIT license](LICENSE) applies to original Studio source. It does not cover the private SDK, engine,
+third-party dependencies or game content depicted in the previews. Supply your own game files for desktop use.

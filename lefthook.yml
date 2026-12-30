@@ -1,0 +1,13 @@
+pre-commit:
+  jobs:
+    - name: Staged whitespace
+      run: git diff --cached --check
+    - name: Public source allowlist
+      run: python3 tools/check_tree.py --staged
+
+pre-push:
+  jobs:
+    - name: Public history
+      run: python3 tools/check_tree.py --history
+    - name: Build and test standalone
+      run: make test
