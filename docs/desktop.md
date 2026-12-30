@@ -1,6 +1,6 @@
 # Build the desktop frontend
 
-To use the four editors, download a [desktop ZIP](https://github.com/BWRealm/open-bw2-studio/releases/tag/v0.1.0).
+To use the four editors, download a [desktop ZIP](https://github.com/BWRealm/open-bw2-studio/releases/tag/v0.1.1).
 The SDK is only needed when compiling the complete app yourself.
 
 This optional configuration is for contributors who already have an authorized local copy of
