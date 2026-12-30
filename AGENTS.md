@@ -8,13 +8,17 @@ These rules apply to humans and coding agents.
 - Keep the public project self-contained. The standalone editor must build without engine access.
   All full desktop integration goes through the installed SDK target. No engine checkout or credentials in CI.
 - Never commit or upload engine source, copied implementation snippets, headers, patches, third-party
-  game files, SDK packages, desktop executables, generated files, crash reports, private logs or account data.
+  game files, SDK packages, unreviewed binaries, generated files, crash reports, private logs or account data.
   Use synthetic fixtures. Keep the SDK and all its outputs outside the checkout.
 - Use a fresh branch from this repository. Do not merge or import history from private repositories.
   Check the provenance of every file and inspect all changes before pushing.
   Run `python3 tools/check_tree.py --staged` and `git diff --cached --check`. Run `make check` before push.
   The source checks complement manual review and cannot establish authorship by themselves.
-- Only the standalone editor can be packaged in this repository. Use read-only GitHub Actions permissions,
+- Public CI packages only the standalone editor. Full desktop releases use independently reviewed
+  binaries built in an isolated private environment. Publish only explicitly authorized application ZIPs
+  and their checksums as release assets after extraction, launch tests and a file-by-file audit.
+  Never commit those binaries or include SDK files, debug symbols, engine sources or internal documentation.
+- Use read-only GitHub Actions permissions,
   immutable action pins and GitHub-hosted runners. Never add private inputs, publish SDK artifacts or
   execute unreviewed code in a privileged environment.
 

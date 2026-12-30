@@ -1,5 +1,8 @@
 # Build the desktop frontend
 
+To use the four editors, download a [desktop ZIP](https://github.com/BWRealm/open-bw2-studio/releases/tag/v0.1.0).
+The SDK is only needed when compiling the complete app yourself.
+
 This optional configuration is for contributors who already have an authorized local copy of
 OpenBW2StudioSDK 0.1.0. There is no automatic download. The default [source editor](../README.md)
 has no SDK dependency.
@@ -21,5 +24,5 @@ The [application](../app) owns navigation and window lifetime. The [editors](../
 link with the imported `OpenBW2StudioSDK::Desktop` target.
 
 Open **Game folder** and select an installation containing `Data` and `Scripts`. Switch workspaces with
-Ctrl/Cmd and 1–4. Save projects outside the installation. Treat all desktop outputs, headers, caches,
-debug data and build logs as private. Never include them in public uploads, issue reports or PRs.
+Ctrl/Cmd and 1–4. Save projects outside the installation. Keep local desktop outputs, SDK headers, caches, debug data and build logs private.
+Only the reviewed application packages and their checksums belong in the public release.

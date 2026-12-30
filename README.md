@@ -1,24 +1,41 @@
 <h1 align="center">Open BW2 Studio</h1>
 
-<p align="center"><strong>Write Challenge scripts and build tools for Black &amp; White 2.</strong></p>
+<p align="center"><strong>Build a land, write its Challenge scripts and bring your own creature into the scene.</strong></p>
 
 <p align="center">
   <a href="https://github.com/BWRealm/open-bw2-studio/actions/workflows/studio.yml"><img alt="Studio CI" src="https://github.com/BWRealm/open-bw2-studio/actions/workflows/studio.yml/badge.svg?branch=main"></a>
   <a href="LICENSE"><img alt="Studio source license" src="https://img.shields.io/badge/license-MIT-45c9ac"></a>
 </p>
 
-## Start with a script
+## Download Open BW2 Studio v0.1.0
+
+**All four editors are included.** No SDK, compiler or GitHub account is required to run the desktop app.
+
+| Platform | Portable ZIP | Requirements |
+| --- | --- | --- |
+| macOS on Apple silicon | [Download for Mac](https://github.com/BWRealm/open-bw2-studio/releases/download/v0.1.0/OpenBW2Studio-0.1.0-macOS-arm64.zip) | Metal. Ad hoc signed, without Apple notarization. |
+| Windows x64 | [Download for Windows](https://github.com/BWRealm/open-bw2-studio/releases/download/v0.1.0/OpenBW2Studio-0.1.0-Windows-x64.zip) | Keep the included SDL3 DLL next to the app. |
+| Linux x64 | [Download for Linux](https://github.com/BWRealm/open-bw2-studio/releases/download/v0.1.0/OpenBW2Studio-0.1.0-Linux-x64.zip) | Ubuntu 24.04 or compatible, with a Vulkan driver. |
+
+Extract the complete ZIP and launch **OpenBW2Studio**. Choose **Game folder** and select your installation
+containing `Data` and `Scripts`. Switch editors with Ctrl/Cmd + 1–4. Try `examples/Sprig.bwcreature`
+without an installation. Keep your projects separate from the game files.
+
+See the [release notes and SHA-256 checksums](https://github.com/BWRealm/open-bw2-studio/releases/tag/v0.1.0).
+Game files are not included. The desktop downloads contain compiled runtime components.
+
+## Standalone source editor
 
 The **standalone source editor** runs on Windows, macOS and Linux without a game installation,
 a private SDK or a connected account. Start with a template or drop a UTF-8 source file into the editor.
 Follow the highlighted script, jump between definitions, search the document and insert coordinates
 from the bookmark panel. Use **Save As** to keep the original file intact.
 
-This repository also contains the C++ frontends for all four desktop workspaces.
-**Loading game assets, working with 3D scenes and compiling or debugging scripts require the private desktop SDK.**
-The public build edits text offline. The full desktop application and SDK are distributed separately to authorized users.
+This repository also contains the C++ interfaces for all four desktop workspaces.
+Building the full app from source requires the private desktop SDK. The default source build
+is the standalone script editor. Download a desktop ZIP above to use all four editors.
 
-## Build and run
+## Build the standalone editor
 
 Install CMake 3.24+, Python 3.9+, Git, a C++20 toolchain and SDL3 development files (3.2 or newer).
 CMake fetches a checksum-pinned version of Dear ImGui. To build offline, provide a local copy of
@@ -38,7 +55,7 @@ The macOS build is ad hoc signed and has no Apple notarization.
 
 ## Full desktop tour
 
-The following preview shows the **SDK-enabled desktop build**. Land and Challenge share one workspace.
+The following preview shows the **full desktop release**. Land and Challenge share one workspace.
 Drag a marker on the terrain to update coordinates in the script.
 
 ![Full Studio desktop with Land, Challenge, Models and Creatures](docs/media/studio-tour.gif)
@@ -68,4 +85,4 @@ Please read [AGENTS.md](AGENTS.md) and the [PR template](.github/pull_request_te
 ## License
 
 The [MIT license](LICENSE) applies to original Studio source. It does not cover the private SDK, engine,
-third-party dependencies or game content depicted in the previews. Supply your own game files for desktop use.
+compiled engine components, third-party dependencies or game content depicted in the previews. Supply your own game files for desktop use.
