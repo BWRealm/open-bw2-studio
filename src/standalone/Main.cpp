@@ -1,4 +1,5 @@
 #include "CommandOutput.h"
+#include "DisplayScale.h"
 #include "Editor.h"
 
 #include <SDL3/SDL_main.h>
@@ -12,7 +13,7 @@
 #include <string_view>
 
 namespace {
-void Style(SDL_Window* window) {
+void Style() {
     auto& io = ImGui::GetIO();
     io.IniFilename = nullptr;
     io.LogFilename = nullptr;
@@ -45,13 +46,11 @@ void Style(SDL_Window* window) {
     style.Colors[ImGuiCol_ButtonActive] = {0.12f, 0.50f, 0.49f, 1};
     style.Colors[ImGuiCol_HeaderHovered] = {0.14f, 0.31f, 0.37f, 1};
     style.Colors[ImGuiCol_TextSelectedBg] = {0.13f, 0.48f, 0.52f, 0.72f};
-    const float scale = std::max(1.0f, SDL_GetWindowDisplayScale(window) / std::max(1.0f, SDL_GetWindowPixelDensity(window)));
-    style.ScaleAllSizes(scale);
-    style.FontScaleDpi = scale;
     style.FontSizeBase = 16;
 }
 
 int Run(SDL_Window* window, SDL_Renderer* renderer, const char* path) {
+    studio::DisplayScale display(window, false);
     source_editor::Editor editor(window, path);
     bool running = true;
     while (running) {
@@ -90,7 +89,7 @@ int Desktop(const char* path) {
     SDL_SetRenderVSync(renderer.get(), 1);
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
-    Style(window.get());
+    Style();
     int status = 1;
     if (ImGui_ImplSDL3_InitForSDLRenderer(window.get(), renderer.get())) {
         if (ImGui_ImplSDLRenderer3_Init(renderer.get())) {

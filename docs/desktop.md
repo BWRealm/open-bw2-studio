@@ -1,10 +1,10 @@
 # Build the desktop frontend
 
-To use the four editors, download a [desktop ZIP](https://github.com/BWRealm/open-bw2-studio/releases/tag/v0.2.0).
+To use the four editors, download a [desktop ZIP](https://github.com/BWRealm/open-bw2-studio/releases/tag/v0.2.1).
 The SDK is only needed when compiling the complete app yourself.
 
 This optional configuration is for contributors who already have an authorized local copy of
-OpenBW2StudioSDK 0.2.0. There is no automatic download. The default [source editor](../README.md)
+OpenBW2StudioSDK 0.2.1. There is no automatic download. The default [source editor](../README.md)
 has no SDK dependency.
 
 1. Verify the archive using the checksum from the trusted distributor. Extract it outside the source tree.
@@ -29,6 +29,26 @@ Open **Game folder** and select an installation containing `Data` and `Scripts`.
 Ctrl/Cmd and 1–4. Save projects outside the installation. Keep local desktop outputs, SDK headers, caches, debug data and build logs private.
 Only the reviewed application packages and their checksums belong in the public release.
 
+## Display scale
+
+**System default** follows the window's current monitor. On Windows with 150% display scaling, the
+menus, fonts, editing controls and pointer targets use the same 150% scale. A Retina display already
+uses logical points, so Studio accounts for pixel density once.
+
+In the full app, **UI scale** in the top bar offers manual sizes from 100% to 300%. Studio remembers
+your choice on this computer and limits the applied size to keep controls usable in small windows.
+Choose **System default** to follow the monitor again. The Challenge font controls still adjust only the code.
+
+## Start with an empty land
+
+In **Land**, use the **Land** menu beside **Play** and choose **New land...**. No existing map is required.
+Select **Empty land**, set **Ground (m)** and **Water (m)**, then **Choose location...**. The project starts
+on a flat surface with no settlement, forest, buildings or characters. Its Challenge source is editable
+and has no startup actions. **Starter land** keeps the existing town, forest and starter script.
+
+To create the empty variant from the command line, run
+`OpenBW2Studio map --new-land parent_folder Island 20 10 --empty`. Omit `--empty` for the starter layout.
+
 ## Map orientation and fields
 
 The map, navigator and Play view now match the game's left and right directions.
@@ -38,10 +58,15 @@ its planting settings. The preview does not simulate crop growth.
 
 ## Challenge recovery
 
-The v0.2.0 desktop app includes **Challenge → Open CHL**. Choose the game that
+The desktop app includes **Challenge → Open CHL**. Choose the game that
 created the file, **Black & White 2** or **Battle of the Gods**. Studio opens an editable tab after
 checking that an unchanged rebuild matches every byte of the input. **Inspect bytecode only**
 opens the existing viewer.
+
+Studio opens the first script with commands after `start`. A script marked **(no commands)** can still
+contain local declarations. **Next with code** skips empty bodies and wraps around to the first one
+with commands. Adding commands updates the label. **Full project** keeps the selected definition in view.
+The declarations at the top describe the scripts. Use **Go to scripts** to return to their bodies.
 
 Use **Scripts** to navigate, **Save copy** to keep the recovered project, **F9** to build and
 **Export CHL** to write a new file. **Open source** and drag and drop accept saved `.challenge`

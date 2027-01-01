@@ -8,6 +8,25 @@
 #endif
 
 namespace studio::land {
+namespace {
+// A script may only declare locals before start. Be conservative while the user edits its boundaries.
+bool EmptyBody(std::string_view source) {
+    bool started = false;
+    while (!source.empty()) {
+        const auto end = source.find('\n');
+        auto line = source.substr(0, end);
+        source.remove_prefix(end == source.npos ? source.size() : end + 1);
+        line = line.substr(0, line.find("//"));
+        const auto first = line.find_first_not_of(" \t\r");
+        if (first == line.npos) continue;
+        line = line.substr(first, line.find_last_not_of(" \t\r") - first + 1);
+        if (started) return line.starts_with("end script ");
+        started = line == "start";
+    }
+    return false;
+}
+}  // namespace
+
 // Selection, pins, searches and build diagnostics always use combined-project offsets.
 // Only the text widget and its gutter work in the local coordinates of a file or script.
 void ScriptPane::ChoosePage(std::size_t index, Scope scope, bool focus) {
@@ -35,11 +54,12 @@ void ScriptPane::ChoosePage(std::size_t index, Scope scope, bool focus) {
     }
     if (!focus)
         return;
-    cursor_ = p.begin;
+    // Keep the definition in view when expanding a script into the full project.
+    cursor_ = scope == Scope::Project && index < p.parts.size() ? p.parts[index].begin : p.begin;
     selection_ = {};
     suggestions_ = {};
     locate_ = challenge::Span{cursor_, cursor_};
-    focusLine_ = jump_ = p.firstLine + 1;
+    focusLine_ = jump_ = std::upper_bound(Doc().lines.begin(), Doc().lines.end(), cursor_) - Doc().lines.begin();
     const auto& pins = Doc().source.positions;
     auto pin = std::ranges::lower_bound(pins, p.begin, {}, &challenge::Position::begin);
     if (pin != pins.end() && pin->begin < p.end)
@@ -81,8 +101,10 @@ void ScriptPane::RefreshPage() {
     }
     p.parts.clear();
     p.invalid = false;
-    for (auto& part : parts)
-        p.parts.push_back({std::move(part.file), std::move(part.name), part.begin, part.end});
+    for (auto& part : parts) {
+        const auto source = std::string_view(Doc().text).substr(part.begin, part.end - part.begin);
+        p.parts.push_back({std::move(part.file), std::move(part.name), part.begin, part.end, EmptyBody(source)});
+    }
     if (p.parts.empty()) {
         ChoosePage(0, Scope::Project, false);
         return;
@@ -166,10 +188,13 @@ void ScriptPane::SectionBar() {
         if (ImGui::Selectable("All scripts in this file", p.active && p.scope == Scope::File))
             ChoosePage(first, Scope::File);
         for (std::size_t i = p.active ? first : 0; i <= (p.active ? last : list.size() - 1); ++i) {
-            if (ImGui::Selectable(list[i].name.c_str(), p.scope == Scope::Script && i == current))
+            const auto label = list[i].name + (list[i].empty ? "   (no commands)" : "");
+            ImGui::PushID(static_cast<int>(i));
+            if (ImGui::Selectable(label.c_str(), p.scope == Scope::Script && i == current))
                 ChoosePage(i, Scope::Script);
             if (i == current)
                 ImGui::SetItemDefaultFocus();
+            ImGui::PopID();
         }
         ImGui::EndCombo();
     }
@@ -185,6 +210,28 @@ void ScriptPane::SectionBar() {
         ChoosePage(current, p.active ? Scope::Project : Scope::File);
     }
     Hint("Switch between grouped sources and the full editable project with its declarations.");
+    BodyStatus();
     ImGui::PopStyleVar(2);
+}
+
+void ScriptPane::BodyStatus() {
+    const auto& p = page_;
+    if (p.parts.empty() || p.invalid) return;
+    const auto here = std::ranges::upper_bound(p.parts, cursor_, {}, &Part::end);
+    if (here == p.parts.end() || cursor_ < here->begin) {
+        if (p.active) return;
+        ImGui::TextDisabled("Project declarations");
+        ImGui::SameLine();
+        if (ImGui::Button("Go to scripts")) ShowFirstScript();
+        return;
+    }
+    if (!here->empty) return;
+    ImGui::TextDisabled("No commands after start");
+    Hint("This script has no statements after start. Its declarations are preserved and you can add commands.");
+    const auto next = std::ranges::find(here + 1, p.parts.end(), false, &Part::empty);
+    const auto target = next == p.parts.end() ? std::ranges::find(p.parts, false, &Part::empty) : next;
+    if (target == p.parts.end()) return;
+    ImGui::SameLine();
+    if (ImGui::Button("Next with code")) ChoosePage(target - p.parts.begin(), Scope::Script);
 }
 }  // namespace studio::land

@@ -118,7 +118,11 @@ void ScriptPane::Matches() {
         const bool here = hit.line == focusLine_ && (!projectSearch_ || BoundSource(hit.filename));
         if (ImGui::Selectable("##match", here, 0, {0, 22})) VisitMatch(hit);
         const auto p = ImGui::GetItemRectMin();
-        const auto label = hit.filename + "  " + std::to_string(hit.line) + "    " + hit.label;
+        auto label = hit.filename + "  " + std::to_string(hit.line) + "    " + hit.label;
+        if (!projectSearch_ && searchMode_ == SearchMode::Outline && !page_.invalid) {
+            const auto part = std::ranges::upper_bound(page_.parts, hit.begin, {}, &Part::end);
+            if (part != page_.parts.end() && hit.begin >= part->begin && part->empty) label += "   (no commands)";
+        }
         RowText({p.x + 5, p.y + 3}, 408, label, mint, 15);
         Hint(label);
         ImGui::PopID();
