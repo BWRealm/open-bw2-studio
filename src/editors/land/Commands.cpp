@@ -171,8 +171,10 @@ int Author(int argc, char** argv) {
             if (argc != 4) throw std::runtime_error("Use --compile source.txt output.chl or --compile-project scene.bwe output.chl");
             return CompileFile(Path(argv[2]), Path(argv[3]), project);
         }
-        if (argc != 6) throw std::runtime_error("Use --new-land parent_folder name ground_metres water_metres");
-        std::cout << Utf8(land::CreateLand(Path(argv[2]), argv[3], Metres(argv[4]), Metres(argv[5]))) << '\n';
+        const bool empty = argc == 7 && std::string_view(argv[6]) == "--empty";
+        if (argc != 6 && !empty) throw std::runtime_error("Use --new-land parent_folder name ground_metres water_metres [--empty]");
+        const auto layout = empty ? land::LandTemplate::Empty : land::LandTemplate::Starter;
+        std::cout << Utf8(land::CreateLand(Path(argv[2]), argv[3], Metres(argv[4]), Metres(argv[5]), layout)) << '\n';
         return 0;
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
@@ -189,7 +191,7 @@ int Command(std::string_view command, int argc, char** argv) {
     if (command == "--compile" || command == "--compile-project" || command == "--new-land") return Author(argc, argv);
     std::cerr << "Use OpenBW2Studio [map|challenge] [map or installation]\n"
                  "  --check map_or_folder\n"
-                 "  --new-land parent_folder name ground_metres water_metres\n"
+                 "  --new-land parent_folder name ground_metres water_metres [--empty]\n"
 #if __has_include("challenge/Recovery.h")
                  "  --decompile bw2|botg input.chl output.challenge\n"
                  "  --compile input.challenge output.chl\n"

@@ -14,6 +14,7 @@ void MapEditor::LandMenu(SDL_Window* window) {
     Label("LAND PROJECT", 14, mint);
     if (ImGui::MenuItem("New land...")) {
         newProject_ = true;
+        emptyLand_ = false;
         openProjectDialog_ = true;
     }
     ImGui::BeginDisabled(!doc_);
@@ -66,12 +67,16 @@ void MapEditor::NewProjectDialog(SDL_Window* window) {
     ImGui::InputText("Folder name", projectName_, sizeof(projectName_));
     ImGui::TextDisabled("Use letters A-Z, numbers, hyphens or underscores.");
     if (newProject_) {
+        if (ImGui::RadioButton("Starter land", !emptyLand_)) emptyLand_ = false;
+        ImGui::SameLine();
+        if (ImGui::RadioButton("Empty land", emptyLand_)) emptyLand_ = true;
         ImGui::SetNextItemWidth(285);
         ImGui::DragFloat("Ground (m)", &projectHeight_, 0.5f, 0, sdk::heightLimit, "%.2f", ImGuiSliderFlags_AlwaysClamp);
         ImGui::SetNextItemWidth(285);
         ImGui::DragFloat("Water (m)", &projectWater_, 0.5f, 0, sdk::heightLimit, "%.2f", ImGuiSliderFlags_AlwaysClamp);
         if (projectWater_ > projectHeight_) ImGui::TextColored(warning, "This land will start underwater.");
-        ImGui::TextDisabled("Flat terrain, a Greek town, a forest and a starter script.");
+        ImGui::TextDisabled("%s", emptyLand_ ? "Flat terrain only. No objects or startup actions."
+                                            : "Flat terrain, a Greek town, a forest and a starter script.");
         ImGui::TextDisabled("Uses the current game library or the default installation.");
     } else {
         ImGui::TextUnformatted("Save terrain, roads, walls, navigation and scene together.");
@@ -107,7 +112,8 @@ void MapEditor::SourceOptions() {
 
 void MapEditor::CreateProject(const std::string& parent) {
     try {
-        const auto scene = CreateLand(Path(parent), projectName_, projectHeight_, projectWater_);
+        const auto layout = emptyLand_ ? LandTemplate::Empty : LandTemplate::Starter;
+        const auto scene = CreateLand(Path(parent), projectName_, projectHeight_, projectWater_, layout);
         scripts_.visible = false;
         Open(Utf8(scene));
         openStarter_ = true;

@@ -79,6 +79,7 @@ private:
     struct Part {
         std::string file, name;
         std::size_t begin{}, end{};
+        bool empty{};
     };
     enum class Scope { Project, File, Script };
     struct Page {
@@ -92,6 +93,7 @@ private:
     void ChoosePage(std::size_t index, Scope scope, bool focus = true);
     void NavigatePage(std::size_t offset, bool isolate = false);
     void SectionBar();
+    void BodyStatus();
     void CommitPage();
     void FolderDialog(const std::filesystem::path& path);
     bool Recovered() const;

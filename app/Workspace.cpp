@@ -1,4 +1,7 @@
 #include "Workspace.h"
+#include "DisplayScale.h"
+
+#include <cstdint>
 
 #include "editors/creature/Editor.h"
 #include "editors/land/MapEditor.h"
@@ -58,6 +61,8 @@ public:
     }
 
 private:
+    // The SDL3 platform backend stores a window ID in the main viewport.
+    DisplayScale scale_{SDL_GetWindowFromID(static_cast<SDL_WindowID>(reinterpret_cast<std::uintptr_t>(ImGui::GetMainViewport()->PlatformHandle))), true};
     Area area_;
     std::string root_;
     land::MapEditor map_;
@@ -126,8 +131,12 @@ private:
                 Switch(frame.device, target, frame.open);
             }
         }
-        ImGui::SetCursorPos({width - 186, 7});
-        if (ImGui::Button("Game folder ...", {170, 32})) ImGui::OpenPopup("Workspace files");
+        ImGui::EndDisabled();
+        ImGui::SetCursorPos({width - 234, 7});
+        scale_.Menu(blocked);
+        ImGui::BeginDisabled(blocked);
+        ImGui::SetCursorPos({width - 146, 7});
+        if (ImGui::Button("Game folder ...", {130, 32})) ImGui::OpenPopup("Workspace files");
         Hint(root_.empty() ? "Choose a shared folder for the editors" : root_);
         ImGui::EndDisabled();
         if (ImGui::BeginPopup("Workspace files")) {

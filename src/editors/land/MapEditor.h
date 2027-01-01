@@ -90,6 +90,7 @@ private:
     Sculpt sculpt_;
     Brush brush_;
     bool openStarter_{}, newProject_{}, openProjectDialog_{}, includeSource_{};
+    bool emptyLand_{};
     std::vector<SourceOverride> savingScripts_;
     char projectName_[49]{"NewLand"}, paletteSearch_[96]{};
     float projectHeight_ = 20, projectWater_ = 10;

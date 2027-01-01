@@ -29,7 +29,9 @@ void ScriptPane::RecoverFile(const std::filesystem::path& path, bool expansion) 
     // The whole project has passed recompilation before opening a tab or discarding a previous build.
     Load(project.source, Utf8(path.stem()) + ".challenge");
     ShowFirstScript();
-    message_ = "Verified " + std::to_string(project.scripts) + " scripts and " + std::to_string(project.instructions) + " instructions. F9 builds a new CHL.";
+    const auto empty = std::ranges::count(page_.parts, true, &Part::empty);
+    message_ = "Verified " + std::to_string(project.scripts) + " scripts and " + std::to_string(project.instructions) + " instructions.";
+    if (empty) message_ += " No commands after start in " + std::to_string(empty) + " scripts.";
 #else
     (void)path;
     (void)expansion;
@@ -55,6 +57,12 @@ void ScriptPane::FolderDialog(const std::filesystem::path& path) {
 void ScriptPane::ShowFirstScript() {
     if (!Recovered())
         return;
+    if (!page_.parts.empty() && !page_.invalid) {
+        const auto first = std::ranges::find(page_.parts, false, &Part::empty);
+        const auto index = first == page_.parts.end() ? 0 : static_cast<std::size_t>(first - page_.parts.begin());
+        ChoosePage(index, index ? Scope::Script : Scope::File);
+        return;
+    }
     const auto at = Doc().text.find("\nbegin script ");
     if (at == std::string::npos)
         return;
