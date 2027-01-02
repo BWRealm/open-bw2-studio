@@ -156,6 +156,7 @@ void ScriptPane::RefreshProject() {
 }
 
 void ScriptPane::Bind(const Library& files, const Entry& entry, bool openStarter) {
+    StopPreview();
     ClearBuild();
     searchDirty_ = true;
     projectSearch_ = false;
@@ -377,7 +378,7 @@ void ScriptPane::AssistantDialog(SDL_Window* window, const Canvas& canvas) {
     }
 }
 
-void ScriptPane::Draw(SDL_Window* window, Canvas& canvas, const Land* map) {
+void ScriptPane::Draw(SDL_Window* window, Canvas& canvas, const Land* map, bool mapShown) {
     try {
         PollSDK();
         Poll();
@@ -391,8 +392,9 @@ void ScriptPane::Draw(SDL_Window* window, Canvas& canvas, const Land* map) {
     BuildBar(window);
     SDKSettings(window);
     SectionBar();
+    PreviewControls(canvas, map, mapShown && !hidden);
     const float available = ImGui::GetContentRegionAvail().y;
-    const bool showPins = map && drawer_ == Drawer::Closed;
+    const bool showPins = map && drawer_ == Drawer::Closed && !Previewing();
     float bottom = showPins ? 100.f : 28.f;
     if (drawer_ != Drawer::Closed) bottom += std::min(std::max(available * 0.46f, 198.f), available - 110.f);
     const auto tab = static_cast<int>(tabs_.Current().id);

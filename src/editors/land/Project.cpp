@@ -114,7 +114,7 @@ void MapEditor::CreateProject(const std::string& parent) {
     try {
         const auto layout = emptyLand_ ? LandTemplate::Empty : LandTemplate::Starter;
         const auto scene = CreateLand(Path(parent), projectName_, projectHeight_, projectWater_, layout);
-        scripts_.visible = false;
+        ShowChallenge(false);
         Open(Utf8(scene));
         openStarter_ = true;
     } catch (const std::exception& error) {

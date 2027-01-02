@@ -3,6 +3,7 @@
 #include "StudioBridge.h"
 #include "editors/land/Canvas.h"
 #include "ScriptAI.h"
+#include "ScriptPlayback.h"
 #include "challenge/Assist.h"
 #include "challenge/SDK.h"
 #include "challenge/Search.h"
@@ -33,7 +34,10 @@ public:
     bool Busy() const { return file_.valid() || sdkBuild_.valid() || assistant_.Active(); }
     static bool Discard(SDL_Window* window, const char* message);
     bool ConfirmClose(SDL_Window* window, bool sceneDirty) const;
-    void Draw(SDL_Window* window, Canvas& canvas, const Land* map);
+    void Draw(SDL_Window* window, Canvas& canvas, const Land* map, bool mapShown = true);
+    bool Previewing() const { return playback_.Active(); }
+    void StopPreview();
+    void DrawPreview(Canvas& canvas, SDL_GPUCommandBuffer* commands, const Land& map);
     std::size_t CurrentId() const { return tabs_.Current().id; }
     bool InsertPin(Point pin, bool height);
     void MapEvent(Canvas& canvas, ScriptMap& markers);
@@ -41,6 +45,10 @@ public:
     std::size_t Additions() const { return tabs_.AddedCount(project_); }
 
 private:
+    ScriptPlayback playback_;
+    std::vector<std::string> arguments_;
+    void PreviewControls(const Canvas& canvas, const Land* map, bool mapShown);
+    void PreviewParameters();
     enum class Action { LoadText, SaveText, LoadCode, SaveCode, RecoverBase, RecoverExpansion, ImportSources, ExportSources, SDKFolder, Runner };
     enum class Drawer { Closed, Problems, Debug };
     static constexpr float defaultFont = 18, defaultSplit = 0.54f;

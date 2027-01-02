@@ -7,30 +7,31 @@
   <a href="LICENSE"><img alt="Studio source license" src="https://img.shields.io/badge/license-MIT-45c9ac"></a>
 </p>
 
-## Download Open BW2 Studio v0.2.1
+## Download Open BW2 Studio v0.3.0
 
 **All four editors are included.** No SDK, compiler or GitHub account is required to run the desktop app.
 
 | Platform | Portable ZIP | Requirements |
 | --- | --- | --- |
-| macOS on Apple silicon | [Download for Mac](https://github.com/BWRealm/open-bw2-studio/releases/download/v0.2.1/OpenBW2Studio-0.2.1-macOS-arm64.zip) | macOS 15+ with Metal. Ad hoc signed, without Apple notarization. |
-| Windows x64 | [Download for Windows](https://github.com/BWRealm/open-bw2-studio/releases/download/v0.2.1/OpenBW2Studio-0.2.1-Windows-x64.zip) | Run `OpenBW2Studio.exe` directly. SDL3 and the C++ runtime are built in. |
-| Linux x64 | [Download for Linux](https://github.com/BWRealm/open-bw2-studio/releases/download/v0.2.1/OpenBW2Studio-0.2.1-Linux-x64.zip) | Ubuntu 24.04 or compatible, with a Vulkan driver. |
+| macOS on Apple silicon | [Download for Mac](https://github.com/BWRealm/open-bw2-studio/releases/download/v0.3.0/OpenBW2Studio-0.3.0-macOS-arm64.zip) | macOS 15+ with Metal. Ad hoc signed, without Apple notarization. |
+| Windows x64 | [Download for Windows](https://github.com/BWRealm/open-bw2-studio/releases/download/v0.3.0/OpenBW2Studio-0.3.0-Windows-x64.zip) | Run `OpenBW2Studio.exe` directly. SDL3 and the C++ runtime are built in. |
+| Linux x64 | [Download for Linux](https://github.com/BWRealm/open-bw2-studio/releases/download/v0.3.0/OpenBW2Studio-0.3.0-Linux-x64.zip) | Ubuntu 24.04 or compatible, with a Vulkan driver. |
 
 Extract the ZIP to a fresh folder and launch **OpenBW2Studio**. Choose **Game folder** and select your installation
 containing `Data` and `Scripts`. Switch editors with Ctrl/Cmd + 1–4. Try `examples/Sprig.bwcreature`
 without an installation. Keep your projects separate from the game files.
 
-See the [release notes and SHA-256 checksums](https://github.com/BWRealm/open-bw2-studio/releases/tag/v0.2.1).
+See the [release notes and SHA-256 checksums](https://github.com/BWRealm/open-bw2-studio/releases/tag/v0.3.0).
 Game files are not included. The desktop downloads contain compiled runtime components.
 
-## What's new in 0.2.1
+## What's new in 0.3.0
 
-The desktop app follows your monitor's scale, including when you move the window between displays.
-Use **UI scale** in the top bar to set a larger size or return to **System default**.
-**Land → New land… → Empty land** starts from a flat surface with no objects or startup actions.
-**Open CHL** takes you to the first script with commands. Empty scripts stay editable and
-**Next with code** jumps to a populated script. See [desktop controls](docs/desktop.md#display-scale).
+**Play a Challenge script on your map.** Open a land, switch to **Challenge** and place the caret
+inside a script or select its block. Press **F7** to watch the camera, markers and screen transitions
+in the right pane. Pause, restart or press **Shift + F7** to restore the editor view.
+
+Try the [working example and controls](docs/desktop.md#play-a-script-on-the-map). Playback uses a fresh
+state for one script. Commands that need a running mission stop the preview with an explanation.
 
 ## Recover Challenge projects
 

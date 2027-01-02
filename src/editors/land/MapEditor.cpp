@@ -84,6 +84,7 @@ void MapEditor::PlayButton(SDL_GPUDevice* device) {
     ImGui::SetCursorPosY(12);
     ImGui::BeginDisabled(!doc_ || Busy());
     if (ImGui::Button("Play", {67, 32})) {
+        StopPreview();
         try {
             const auto radius = walk_.largeUnits ? std::make_optional(walk_.bodyRadius) : std::nullopt;
             play_ = std::make_unique<PlaySession>(device, doc_->catalog->files, doc_->map, canvas_.target, radius);
@@ -132,6 +133,7 @@ void MapEditor::Shortcuts(SDL_Window* window) {
 }
 
 void MapEditor::CanvasKeys() {
+    if (scripts_.Previewing()) return;
     if (scripts_.visible && scripts_.hidden) return;
     if (ImGui::IsKeyPressed(ImGuiKey_F)) canvas_.Overview(doc_->map);
     if (tool_ != Tool::Walk && ImGui::IsKeyPressed(ImGuiKey_T)) canvas_.Town(doc_->map);
@@ -428,9 +430,15 @@ void MapEditor::Panes(const Frame& frame) {
     const auto center = w - middle - right - 1;
     if (scripting) {
         Pane("Challenge", 0, header + 1, left, base - header - 2);
-        scripts_.Draw(frame.window, canvas_, doc_ ? &doc_->map : nullptr);
+        scripts_.Draw(frame.window, canvas_, doc_ ? &doc_->map : nullptr, left < w && !pending_.valid());
         ImGui::End();
         if (left >= w || !doc_) return;
+        if (scripts_.Previewing()) {
+            Pane("Challenge playback", middle, header + 1, center + right, base - header - 2, {0, 0});
+            scripts_.DrawPreview(canvas_, frame.commands, doc_->map);
+            ImGui::End();
+            return;
+        }
     } else ToolPane(frame, left, base);
     CanvasPane(frame, middle, center, base);
     if (scripting && !right) return;
