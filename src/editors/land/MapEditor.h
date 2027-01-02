@@ -26,10 +26,12 @@ public:
     void OpenSource(const std::string& path) { if (!path.empty()) Open(path); }
     bool Playing() const { return play_ != nullptr; }
     bool ChallengeVisible() const { return scripts_.visible; }
+    void StopPreview() { scripts_.StopPreview(); }
     bool HasMapChanges() const { return MapChanged() || heights_.Dirty(); }
     bool HasScriptChanges() const { return scripts_.Dirty(); }
     void ShowChallenge(bool show) {
         if (scripts_.visible != show) {
+            StopPreview();
             scripts_.visible = show;
             scripts_.hidden = false;
             markers_.Cancel();

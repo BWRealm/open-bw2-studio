@@ -30,6 +30,7 @@ bool EmptyBody(std::string_view source) {
 // Selection, pins, searches and build diagnostics always use combined-project offsets.
 // Only the text widget and its gutter work in the local coordinates of a file or script.
 void ScriptPane::ChoosePage(std::size_t index, Scope scope, bool focus) {
+    StopPreview();
     auto& p = page_;
     p.scope = scope;
     p.active = scope != Scope::Project && index < p.parts.size();

@@ -38,6 +38,7 @@ void ScriptPane::SourceChanged() {
 }
 
 void ScriptPane::RefreshSource() {
+    StopPreview();
     RefreshPage();
     selection_ = {};
     locate_.reset();

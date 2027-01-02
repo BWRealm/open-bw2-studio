@@ -1,10 +1,10 @@
 # Build the desktop frontend
 
-To use the four editors, download a [desktop ZIP](https://github.com/BWRealm/open-bw2-studio/releases/tag/v0.2.1).
+To use the four editors, download a [desktop ZIP](https://github.com/BWRealm/open-bw2-studio/releases/tag/v0.3.0).
 The SDK is only needed when compiling the complete app yourself.
 
 This optional configuration is for contributors who already have an authorized local copy of
-OpenBW2StudioSDK 0.2.1. There is no automatic download. The default [source editor](../README.md)
+OpenBW2StudioSDK 0.3.0. There is no automatic download. The default [source editor](../README.md)
 has no SDK dependency.
 
 1. Verify the archive using the checksum from the trusted distributor. Extract it outside the source tree.
@@ -55,6 +55,40 @@ The map, navigator and Play view now match the game's left and right directions.
 Existing lands and Challenge coordinates need no conversion. Cropland previews keep their
 original model size when a field has a larger planting radius. Moving a field preserves
 its planting settings. The preview does not simulate crop growth.
+
+## Play a script on the map
+
+1. Open the matching land and switch to **Challenge**. Press **F6** if the map is hidden.
+2. Open a source file or recover a project with **Open CHL**. Place the caret inside one
+   `begin script` block or select it. A partial selection runs the whole enclosing script.
+3. Choose **Play block** or press **F7**. Supply numeric parameters when prompted.
+4. Watch the right pane. **Pause** freezes the clock, **Resume** continues and **Restart**
+   starts over with the same arguments. The final frame stays visible. **Stop** or
+   **Shift + F7** returns to the editor camera. Editing the source also ends playback.
+
+Try this in an unsaved source tab on a suitable map. Adjust the coordinates to fit your terrain.
+
+```text
+begin script Lookout
+    Spot = 0
+start
+    Spot = marker at {800,30,700}
+    set camera position to {650,180,550}
+    set camera focus to {Spot}
+    move camera position to {950,150,550} time 4
+    wait until camera ready
+end script Lookout
+```
+
+The preview runs one script with fresh variables, timers and markers. It follows waits and branches,
+camera position, focus, roll, lens, widescreen and fades. Pins show the script's temporary markers.
+The status strip shows the script name, elapsed time, last command and source line when available.
+Recovered line numbers refer to the original source recorded in the CHL.
+
+There is no saved mission state, actor simulation, camera collision or audio. Commands that require
+unavailable objects, another script or unsupported effects stop playback with a diagnostic.
+The preview accepts up to 4 MiB of source and runs for up to five minutes. It never writes a
+map or a CHL. **F9** still builds the full project.
 
 ## Challenge recovery
 

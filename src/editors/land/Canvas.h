@@ -57,6 +57,7 @@ public:
         bool overlayOnly{};
     };
     Point CameraEye(const Land& map) const { return View(map, height_ ? static_cast<float>(width_) / height_ : 1.f).eye; }
+    CameraFrame View(const Land& map, float aspect) const;
     SDL_GPUTexture* Draw(const Land& map, SDL_GPUCommandBuffer* commands, const MoveAction& move = {}, Painting* paint = nullptr,
                          bool placing = false, RoadEditing* roads = nullptr, WallEditing* walls = nullptr, WalkEditing* walk = nullptr,
                          PatchEditing* patch = nullptr, ScriptEditing* script = nullptr, const ForestBrush* forest = nullptr);
@@ -68,7 +69,7 @@ public:
     Point Snap(const Land& map, Point point) const;
     bool Moving() const { return painting_ || drag_.has_value() || networkDrag_; }
     int holdRate = 10;  // Dabs per second, independent of display refresh.
-    SDL_GPUTexture* Play(const Land& map, SDL_GPUCommandBuffer* commands, const CameraFrame& view, const RenderLayer& player,
+    SDL_GPUTexture* Play(const Land& map, SDL_GPUCommandBuffer* commands, const CameraFrame& view, const RenderLayer* player,
                          unsigned width, unsigned height);
     SDL_GPUTexture* OverviewTexture(const Land& map) const { return renderer_.TextureFor(map.overview.get()); }
     void Navigator(const Land& map);
@@ -159,6 +160,5 @@ private:
     void Pick(const Land& map, ImVec2 pos, ImVec2 area, bool focus);
     void PinOverlay(const Land& map, ImVec2 pos, ImVec2 area) const;
     void Highlight(const Land& map, ImVec2 pos, ImVec2 area);
-    CameraFrame View(const Land& map, float aspect) const;
 };
 }  // namespace studio::land

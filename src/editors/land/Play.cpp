@@ -234,7 +234,8 @@ void PlaySession::Viewport(Canvas& canvas, SDL_GPUCommandBuffer* commands) {
     const auto width = static_cast<unsigned>(size.x * io.DisplayFramebufferScale.x);
     const auto height = static_cast<unsigned>(size.y * io.DisplayFramebufferScale.y);
     const auto view = travel_.Chase(player_->Height(), size.x / size.y);
-    auto* surface = canvas.Play(map_, commands, view, Prepare(commands), width, height);
+    const auto layer = Prepare(commands);
+    auto* surface = canvas.Play(map_, commands, view, &layer, width, height);
     ImGui::GetWindowDrawList()->AddImage(reinterpret_cast<ImTextureID>(surface), pos, {pos.x + size.x, pos.y + size.y});
     const auto side = std::clamp(size.y * 0.23f, 120.0f, 200.0f);
     Compass(canvas, {pos.x + size.x - side - 16, pos.y + 16}, side);

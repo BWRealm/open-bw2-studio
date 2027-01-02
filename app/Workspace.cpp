@@ -80,6 +80,7 @@ private:
     }
 
     void Switch(SDL_GPUDevice* device, Area target, std::string& incoming) {
+        if (target != Area::Challenge) map_.StopPreview();
         area_ = target;
         const bool map = target == Area::Map || target == Area::Challenge;
         if (map) map_.ShowChallenge(target == Area::Challenge);

@@ -496,16 +496,17 @@ void Canvas::Prepare(const Land& map, SDL_GPUCommandBuffer* commands) {
     firstVertex_ = endVertex_ = 0;
 }
 
-SDL_GPUTexture* Canvas::Play(const Land& map, SDL_GPUCommandBuffer* commands, const CameraFrame& view, const RenderLayer& player,
+SDL_GPUTexture* Canvas::Play(const Land& map, SDL_GPUCommandBuffer* commands, const CameraFrame& view, const RenderLayer* player,
                             unsigned width, unsigned height) {
     Prepare(map, commands);
     dirty = true;  // The editor camera must redraw into this target on return.
-    selection_.level = 1;
-    for (std::size_t i = 0; i < map.layers.size(); ++i) selection_.hidden[i] = map.layers[i] == Layer::Plans;
+    selection_.level = player || camera.zoom >= 6 ? 1 : 2;
+    for (std::size_t i = 0; i < map.layers.size(); ++i)
+        selection_.hidden[i] = player ? map.layers[i] == Layer::Plans : !visible[Index(map.layers[i])];
     ViewOptions world;
     world.floor = false;
     world.alignment = options.alignment;
-    return renderer_.Draw(commands, map.scene, selection_, view, world, width, height, &player);
+    return renderer_.Draw(commands, map.scene, selection_, view, world, width, height, player);
 }
 
 void Canvas::Tools::Cancel() {
