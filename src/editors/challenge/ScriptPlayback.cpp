@@ -1,13 +1,28 @@
 #include "ScriptPlayback.h"
 #include "StudioBridge.h"
 
-#include <charconv>
 #include <chrono>
 #include <cmath>
+#include <locale>
 #include <numbers>
+#include <sstream>
 #include <utility>
 
 namespace studio::land {
+namespace {
+bool ParseParameter(const std::string& text, float& value) {
+    if (text.find_first_not_of("0123456789+-.eE") != text.npos)
+        return false;
+    // Use a decimal point even on systems with a decimal comma, including older Apple standard libraries.
+    std::istringstream input(text);
+    input.imbue(std::locale::classic());
+    if (!(input >> value) || !input.eof() || !std::isfinite(value))
+        return false;
+    // Some libraries silently round very small inputs to zero. A zero mantissa is still valid.
+    return value != 0 || text.find_first_of("123456789") >= text.find_first_of("eE");
+}
+}  // namespace
+
 std::optional<CameraFrame> PreviewCamera(const challenge::PreviewFrame& pose, float aspect) {
     auto forward = pose.focus - pose.eye;
     const auto distance = sdk::SquaredLength(forward);
@@ -87,9 +102,7 @@ bool ScriptPlayback::Play(const std::vector<std::string>& arguments) {
         std::vector<float> values;
         for (const auto& arg : arguments) {
             float value{};
-            const auto end = arg.data() + arg.size();
-            const auto result = std::from_chars(arg.data(), end, value);
-            if (result.ec != std::errc{} || result.ptr != end || !std::isfinite(value)) {
+            if (!ParseParameter(arg, value)) {
                 error_ = "Enter a finite number for every parameter.";
                 return false;
             }

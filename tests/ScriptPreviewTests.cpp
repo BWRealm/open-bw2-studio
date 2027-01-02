@@ -94,13 +94,20 @@ void Exercise() {
     playback.Request("begin script Param(x)\nstart\nset camera focus to {x,2,3}\nend script Param", {}, start);
     Prepare(playback);
     Require(playback.NeedsInput() && !playback.Active(), "Missing arguments require a prompt");
-    Require(!playback.Play({"NaN"}) && !playback.Play({"5?"}), "Reject invalid numeric input");
-    Require(playback.Play({"42"}), "Accept a complete argument list");
+    for (const char* invalid : {"", "NaN", "Inf", "5?", "8,5", " 4", "4 ", "1e", "0x1p2", "1e50", "1e-60", "1e-999"})
+        Require(!playback.Play({invalid}) && playback.NeedsInput(), "Reject invalid numbers and keep the parameter prompt open");
+    Require(playback.Play({"+4.225e1"}), "Accept a signed decimal with an exponent");
     playback.Update(0.3);
-    Require(playback.Run().Frame().focus.x == 42 && playback.Active() && !playback.Run().Playing(), "Hold the last frame until stop");
+    Require(playback.Run().Frame().focus.x == 42.25f && playback.Active() && !playback.Run().Playing(), "Hold the last frame until stop");
     Require(playback.Play(), "Restart with the last accepted parameters");
     playback.Update(0.3);
-    Require(playback.Run().Frame().focus.x == 42, "Repeat numeric arguments");
+    Require(playback.Run().Frame().focus.x == 42.25f, "Repeat numeric arguments");
+    Require(playback.Play({"-0.125"}), "Accept a negative fraction");
+    playback.Update(0.3);
+    Require(playback.Run().Frame().focus.x == -0.125f, "Preserve the sign and fractional part");
+    Require(playback.Play({"0.00e-2"}), "Zero with a nonzero exponent is valid");
+    playback.Update(0.3);
+    Require(playback.Run().Frame().focus.x == 0, "Zero must clear a previous parameter");
     playback.Request(text, {0, text.size()}, start);
     Prepare(playback);
     Require(!playback.Active() && !playback.Error().empty(), "A selection spanning scripts cannot start");
